@@ -27,6 +27,15 @@ export async function createApp() {
   await form.importSchema({});
   await form.importSchema({}, {});
 
+  form.on('signal', (event) => {
+    const { name, data, path } = event;
+
+    console.log(name, data, path);
+
+    // @ts-expect-error Authoring configuration is not part of the signal event.
+    console.log(event.signal);
+  });
+
   form.setProperty('readonly', true);
 
   // eslint-disable-next-line

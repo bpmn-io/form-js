@@ -48,6 +48,29 @@ form.on('changed', 500, (event) => {
 });
 ```
 
+### React to signal buttons
+
+A button with the `signal` action neither submits nor resets the form. On click, it emits a `signal` event for the embedding application to handle.
+
+```javascript
+import { get } from 'min-dash';
+
+form.on('signal', ({ name, data, path }) => {
+  if (name === 'lookupCustomer') {
+    const customerId = get(data, [...path, 'customerId']);
+    lookupCustomer(customerId);
+  }
+});
+```
+
+The event carries:
+
+- `name`: the button's configured `signal.name`
+- `data`: the same data `submit` emits, excluding hidden fields
+- `path`: the path to the button's enclosing data context, for example `['orders', 2]` for the third row of `orders`, `['orders', 2, 'items', 0]` for its first nested item, or `[]` at the top level
+
+A disabled form fires no signal. A read-only form does. With `signal.validate: true`, the form validates first. If it finds errors, it shows them on the fields and fires nothing. A read-only form skips this validation.
+
 ### Customize document preview requests
 
 If you use the `documentPreview` field and need custom authentication for file downloads/previews,

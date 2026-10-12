@@ -49,6 +49,22 @@
       "then": {
         "required": ["expression", "computeOn"]
       }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "button"
+          },
+          "action": {
+            "const": "signal"
+          }
+        },
+        "required": ["type", "action"]
+      },
+      "then": {
+        "required": ["signal"]
+      }
     }
   ]
 }
