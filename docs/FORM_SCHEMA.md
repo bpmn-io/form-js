@@ -191,6 +191,15 @@ Find a complete component reference in the [Camunda Platform documentation](http
       "key": "reset",
       "label": "Reset",
       "type": "button"
+    },
+    {
+      "action": "signal",
+      "label": "Look up customer",
+      "type": "button",
+      "signal": {
+        "name": "lookupCustomer",
+        "validate": true
+      }
     }
   ],
   "type": "default"

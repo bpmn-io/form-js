@@ -22,6 +22,8 @@ import { clone, createFormContainer, createInjector, pruneAt } from './util';
  * @typedef { import('./types').FormProperties } FormProperties
  * @typedef { import('./types').FormProperty } FormProperty
  * @typedef { import('./types').FormEvent } FormEvent
+ * @typedef { import('./types').OnFormEvent } OnFormEvent
+ * @typedef { import('./types').SignalEvent } SignalEvent
  * @typedef { import('./types').FormOptions } FormOptions
  *
  * @typedef { {
@@ -31,10 +33,6 @@ import { clone, createFormContainer, createInjector, pruneAt } from './util';
  *   properties: FormProperties,
  *   schema: Schema
  * } } State
- *
- * @typedef { (type:FormEvent, priority:number, handler:Function) => void } OnEventWithPriority
- * @typedef { (type:FormEvent, handler:Function) => void } OnEventWithOutPriority
- * @typedef { OnEventWithPriority & OnEventWithOutPriority } OnEventType
  */
 
 const ids = new Ids([32, 36, 1]);
@@ -50,7 +48,7 @@ export class Form {
   constructor(options = {}) {
     /**
      * @public
-     * @type {OnEventType}
+     * @type {OnFormEvent}
      */
     this.on = this._onEvent;
 
@@ -189,6 +187,46 @@ export class Form {
       data: clone(this._state.initialData),
       errors: {},
     });
+  }
+
+  /**
+   * @internal
+   *
+   * Fire the signal configured on a signal button. A signal with
+   * `validate` set fires only if the form is valid.
+   *
+   * @param { { formField: any, indexes?: Object } } options
+   */
+  _signal({ formField, indexes = {} }) {
+    const { properties } = this._getState();
+
+    const { signal } = formField;
+
+    if (!signal || !signal.name) {
+      return;
+    }
+
+    // global readonly takes precedence over disabled, as it does for rendering
+    if (properties.disabled && !properties.readOnly) {
+      return;
+    }
+
+    if (signal.validate && !properties.readOnly) {
+      const errors = this.validate();
+
+      if (Object.keys(errors).length) {
+        return;
+      }
+    }
+
+    /** @type {SignalEvent} */
+    const event = {
+      name: signal.name,
+      data: this._getSubmitData(),
+      path: this.get('pathRegistry').getValuePath(formField, { indexes }) || [],
+    };
+
+    this._emit('signal', event);
   }
 
   /**

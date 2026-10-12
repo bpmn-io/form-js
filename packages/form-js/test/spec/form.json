@@ -187,6 +187,15 @@
       "action": "reset",
       "label": "Reset",
       "type": "button"
+    },
+    {
+      "id": "Field_15",
+      "action": "signal",
+      "label": "Send signal",
+      "type": "button",
+      "signal": {
+        "name": "demoSignal"
+      }
     }
   ]
 }

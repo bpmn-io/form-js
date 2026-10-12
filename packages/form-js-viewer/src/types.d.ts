@@ -29,7 +29,20 @@ export interface Templating {
 }
 
 export type FormProperty = 'readOnly' | 'disabled' | string;
-export type FormEvent = 'submit' | 'changed' | string;
+export type FormEvent = 'submit' | 'changed' | 'signal' | string;
+
+export interface SignalEvent {
+  name: string;
+  data: Data;
+  path: (string | number)[];
+}
+
+type FormEventHandler<T extends FormEvent> = T extends 'signal' ? (event: SignalEvent) => void : Function;
+
+export interface OnFormEvent {
+  <T extends FormEvent>(type: T, handler: FormEventHandler<T>): void;
+  <T extends FormEvent>(type: T, priority: number, handler: FormEventHandler<T>): void;
+}
 
 export interface FormProperties {
   [x: string]: any;
