@@ -29,7 +29,7 @@ export interface Templating {
 }
 
 export type FormProperty = 'readOnly' | 'disabled' | string;
-export type FormEvent = 'submit' | 'changed' | 'signal' | 'multipage.pageChanged' | string;
+export type FormEvent = 'submit' | 'changed' | 'signal' | 'multipage.pageChange' | 'multipage.pageChanged' | string;
 
 export interface SignalEvent {
   name: string;
