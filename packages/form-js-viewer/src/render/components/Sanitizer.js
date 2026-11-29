@@ -36,7 +36,16 @@ const ALLOWED_ATTRIBUTES = ['align', 'alt', 'class', 'href', 'id', 'name', 'rel'
 const ALLOWED_URI_PATTERN = /^(?:(?:(?:f|ht)tps?|mailto|tel|callto|cid|xmpp):|[^a-z]|[a-z+.\-]+(?:[^a-z+.\-:]|$))/i; // eslint-disable-line no-useless-escape
 const ATTR_WHITESPACE_PATTERN = /[\u0000-\u0020\u00A0\u1680\u180E\u2000-\u2029\u205F\u3000]/g; // eslint-disable-line no-control-regex
 
-const FORM_ELEMENT = document.createElement('form');
+// lazily created to keep import free of DOM side effects
+let formElement;
+
+function getFormElement() {
+  if (!formElement) {
+    formElement = document.createElement('form');
+  }
+
+  return formElement;
+}
 
 /**
  * Sanitize a HTML string and return the cleaned, safe version.
@@ -137,7 +146,7 @@ function isValidAttribute(lcTag, lcName, value) {
   }
 
   // disallow "DOM clobbering" / polution of document and wrapping form elements
-  if ((lcName === 'id' || lcName === 'name') && (value in document || value in FORM_ELEMENT)) {
+  if ((lcName === 'id' || lcName === 'name') && (value in document || value in getFormElement())) {
     return false;
   }
 

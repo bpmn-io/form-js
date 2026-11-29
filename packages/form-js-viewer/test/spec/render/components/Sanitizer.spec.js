@@ -35,5 +35,40 @@ describe('Sanitizer', function () {
       // then
       expect(sanitized).to.equal('<p>foo</p>');
     });
+
+    describe('DOM clobbering', function () {
+      it('should remove <name> attribute clobbering form', function () {
+        // given
+        const html = '<a name="submit">foo</a>';
+
+        // when
+        const sanitized = sanitizeHTML(html);
+
+        // then
+        expect(sanitized).to.equal('<a>foo</a>');
+      });
+
+      it('should remove <id> attribute clobbering document', function () {
+        // given
+        const html = '<p id="cookie">foo</p>';
+
+        // when
+        const sanitized = sanitizeHTML(html);
+
+        // then
+        expect(sanitized).to.equal('<p>foo</p>');
+      });
+
+      it('should keep non-clobbering <id> and <name> attributes', function () {
+        // given
+        const html = '<p id="foo">foo</p><a name="bar">bar</a>';
+
+        // when
+        const sanitized = sanitizeHTML(html);
+
+        // then
+        expect(sanitized).to.equal(html);
+      });
+    });
   });
 });

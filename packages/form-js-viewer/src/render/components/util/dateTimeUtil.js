@@ -2,13 +2,15 @@ import { isNumber } from 'min-dash';
 import { MINUTES_IN_DAY, TIME_SERIALISING_FORMATS } from '../../../util/constants/DatetimeConstants';
 import { DateTime as LuxonDateTime } from 'luxon';
 
-export const ENTER_KEYDOWN_EVENT = new KeyboardEvent('keydown', {
-  code: 'Enter',
-  key: 'Enter',
-  charCode: 13,
-  keyCode: 13,
-  bubbles: true,
-});
+export function createEnterKeydownEvent() {
+  return new KeyboardEvent('keydown', {
+    code: 'Enter',
+    key: 'Enter',
+    charCode: 13,
+    keyCode: 13,
+    bubbles: true,
+  });
+}
 
 export function focusRelevantFlatpickerDay(flatpickrInstance) {
   if (!flatpickrInstance) return;

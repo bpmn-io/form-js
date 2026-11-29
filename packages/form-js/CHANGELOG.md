@@ -6,6 +6,8 @@ All notable changes to [form-js](https://github.com/bpmn-io/form-js) are documen
 
 _**Note:** Yet to be released changes appear here._
 
+* `FIX`: make importing `@bpmn-io/form-js-viewer` free of DOM side effects, allowing usage in Web Workers and Node
+
 ## 2.2.0
 
 * `FEAT`: replace the Carbon grid with a built-in layout grid. Forms render `fjs-layout-row`, `fjs-layout-column` and `fjs-layout-column-<n>` instead of the `cds--*` grid classes; adjust custom CSS targeting `.cds--grid`, `.cds--row` or `.cds--col*`
