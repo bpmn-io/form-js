@@ -6,6 +6,8 @@ All notable changes to [form-js](https://github.com/bpmn-io/form-js) are documen
 
 _**Note:** Yet to be released changes appear here._
 
+## 2.2.1
+
 * `FIX`: make importing `@bpmn-io/form-js-viewer` free of DOM side effects, allowing usage in Web Workers and Node
 
 ## 2.2.0
