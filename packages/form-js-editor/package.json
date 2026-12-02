@@ -1,6 +1,6 @@
 {
   "name": "@bpmn-io/form-js-editor",
-  "version": "2.2.1",
+  "version": "2.2.2",
   "description": "Edit forms - powered by bpmn.io",
   "exports": {
     ".": {
