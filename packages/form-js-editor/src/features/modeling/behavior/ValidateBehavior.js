@@ -28,6 +28,22 @@ export class ValidateBehavior extends CommandInterceptor {
       },
       true,
     );
+
+    /**
+     * Remove validation if the field is about to become read-only,
+     * as the user cannot change the value of a read-only field.
+     */
+    this.preExecute(
+      'formField.edit',
+      function (context) {
+        const { formField, properties } = context;
+
+        if (properties.readonly === true && (formField.validate || properties.validate)) {
+          properties['validate'] = undefined;
+        }
+      },
+      true,
+    );
   }
 }
 
