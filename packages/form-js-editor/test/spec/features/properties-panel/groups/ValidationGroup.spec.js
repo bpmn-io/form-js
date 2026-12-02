@@ -14,6 +14,70 @@ describe('ValidationGroup', function () {
     return cleanup();
   });
 
+  describe('read-only', function () {
+    it('should NOT render for read-only field', function () {
+      // given
+      const field = {
+        type: 'textfield',
+        readonly: true,
+      };
+
+      // when
+      const { container } = renderValidationGroup({ field });
+
+      // then
+      expect(findInput('required', container)).not.to.exist;
+    });
+
+    it('should NOT render for read-only field with cleared validation', function () {
+      // given
+      const field = {
+        type: 'textfield',
+        readonly: true,
+        validate: {
+          required: false,
+        },
+      };
+
+      // when
+      const { container } = renderValidationGroup({ field });
+
+      // then
+      expect(findInput('required', container)).not.to.exist;
+    });
+
+    it('should render for read-only field with validation, so it can be removed', function () {
+      // given
+      const field = {
+        type: 'textfield',
+        readonly: true,
+        validate: {
+          required: true,
+        },
+      };
+
+      // when
+      const { container } = renderValidationGroup({ field });
+
+      // then
+      expect(findInput('required', container)).to.exist;
+    });
+
+    it('should render for read-only expression', function () {
+      // given
+      const field = {
+        type: 'textfield',
+        readonly: '=isApproved',
+      };
+
+      // when
+      const { container } = renderValidationGroup({ field });
+
+      // then
+      expect(findInput('required', container)).to.exist;
+    });
+  });
+
   describe('required', function () {
     it('should render for textfield', function () {
       // given
@@ -667,7 +731,7 @@ function renderValidationGroup(options) {
 
   const injector = createMockInjector({}, options);
 
-  const groups = [ValidationGroup(field, editField, (type, strict) => injector.get(type, strict))];
+  const groups = [ValidationGroup(field, editField, (type, strict) => injector.get(type, strict))].filter(Boolean);
 
   return render(
     <MockPropertiesPanelContext>

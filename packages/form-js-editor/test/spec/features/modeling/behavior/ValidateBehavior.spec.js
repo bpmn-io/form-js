@@ -91,4 +91,105 @@ describe('features/modeling - ValidateBehavior', function () {
       validationType: 'email',
     });
   }));
+
+  describe('read-only', function () {
+    it('should remove validation when field becomes read-only', inject(function (formFieldRegistry, modeling) {
+      // given
+      const formField = formFieldRegistry.get('Textfield_2');
+
+      // when
+      modeling.editFormField(formField, 'readonly', true);
+
+      // then
+      expect(formField.readonly).to.be.true;
+      expect(formField.validate).not.to.exist;
+    }));
+
+    it('should keep validation for read-only expression', inject(function (formFieldRegistry, modeling) {
+      // given
+      const formField = formFieldRegistry.get('Textfield_2');
+
+      // when
+      modeling.editFormField(formField, 'readonly', '=isApproved');
+
+      // then
+      // field may still be editable at runtime
+      expect(formField.validate).to.eql({
+        pattern: '^C-[0-9]+$',
+      });
+    }));
+
+    it('should keep validation when read-only is turned off', inject(function (formFieldRegistry, modeling) {
+      // given
+      const formField = formFieldRegistry.get('Textfield_2');
+
+      // when
+      modeling.editFormField(formField, 'readonly', false);
+
+      // then
+      expect(formField.validate).to.eql({
+        pattern: '^C-[0-9]+$',
+      });
+    }));
+
+    it('should remove validation set together with read-only', inject(function (formFieldRegistry, modeling) {
+      // given
+      const formField = formFieldRegistry.get('Textfield_3');
+
+      // when
+      modeling.editFormField(formField, {
+        readonly: true,
+        validate: { required: true },
+      });
+
+      // then
+      expect(formField.readonly).to.be.true;
+      expect(formField.validate).not.to.exist;
+    }));
+
+    it('should not add validation to field without validation', inject(function (formFieldRegistry, modeling) {
+      // given
+      const formField = formFieldRegistry.get('Textfield_3');
+
+      // assume
+      expect(formField.validate).not.to.exist;
+
+      // when
+      modeling.editFormField(formField, 'readonly', true);
+
+      // then
+      expect(formField).not.to.have.property('validate');
+    }));
+
+    it('undo', inject(function (formFieldRegistry, modeling, commandStack) {
+      // given
+      const formField = formFieldRegistry.get('Textfield_2');
+
+      modeling.editFormField(formField, 'readonly', true);
+
+      // when
+      commandStack.undo();
+
+      // then
+      expect(formField.readonly).not.to.exist;
+      expect(formField.validate).to.eql({
+        pattern: '^C-[0-9]+$',
+      });
+    }));
+
+    it('redo', inject(function (formFieldRegistry, modeling, commandStack) {
+      // given
+      const formField = formFieldRegistry.get('Textfield_2');
+
+      modeling.editFormField(formField, 'readonly', true);
+
+      // when
+      commandStack.undo();
+      commandStack.redo();
+
+      // then
+      expect(formField.readonly).to.be.true;
+      expect(formField.validate).not.to.exist;
+    }));
+  });
 });

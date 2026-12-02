@@ -32,8 +32,15 @@ const VALIDATION_TYPE_OPTIONS = (translate) => {
 };
 
 export function ValidationGroup(field, editField, getService) {
-  const { type } = field;
+  const { readonly, type } = field;
   const validate = get(field, ['validate'], {});
+
+  // read-only fields cannot be changed by the user, so validation does not apply,
+  // but validation that is already set stays visible so that it can be removed
+  if (readonly === true && !hasValidation(validate)) {
+    return null;
+  }
+
   const translate = getService('translate');
   const isCustomValidation = [undefined, VALIDATION_TYPE_OPTIONS(translate).custom.value].includes(
     validate.validationType,
@@ -304,4 +311,8 @@ function ValidationType(props) {
           )
         : undefined,
   });
+}
+
+function hasValidation(validate) {
+  return Object.values(validate).some((value) => value !== undefined && value !== false && value !== '');
 }
