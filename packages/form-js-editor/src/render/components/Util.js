@@ -1,6 +1,8 @@
 import classNames from 'classnames';
 
-const emptyImage = createEmptyImage();
+// create eagerly so the image is loaded before the first drag starts,
+// skip in DOM-less environments, e.g. a Web Worker or Node
+const emptyImage = typeof Image === 'undefined' ? null : createEmptyImage();
 
 export function editorFormFieldClasses(type, { disabled = false } = {}) {
   if (!type) {
@@ -41,7 +43,7 @@ export function createDragger(fn) {
     startY = event.clientY;
 
     // (1) hide drag preview image
-    if (event.dataTransfer) {
+    if (event.dataTransfer && emptyImage) {
       event.dataTransfer.setDragImage(emptyImage, 0, 0);
     }
 
