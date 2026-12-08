@@ -14,7 +14,7 @@ jobs:
     steps:
       - id: sanitize
         name: Sanitize form-playground branch name
-        uses: camunda/infra-global-github-actions/sanitize-branch-name@main
+        uses: camunda/infra-global-github-actions/sanitize-branch-name@d54c4bb50dbcbf50e5ba177db504b8b97ce20a8d # main
         with:
           branch: ${{ env.BRANCH_NAME }}
           max_length: '25'
