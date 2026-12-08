@@ -30,6 +30,7 @@
     "start:viewer": "npm run start:pkg -- @bpmn-io/form-js-viewer",
     "start:viewer:stress": "cross-env SINGLE_START=stress npm run dev -- @bpmn-io/form-js-viewer",
     "start:viewer:groups": "cross-env SINGLE_START=groups npm run dev -- @bpmn-io/form-js-viewer",
+    "start:viewer:signal": "cross-env SINGLE_START=signal npm run dev -- @bpmn-io/form-js-viewer",
     "start:editor": "npm run start:pkg -- @bpmn-io/form-js-editor",
     "start:playground": "npm run start:pkg -- @bpmn-io/form-js-playground",
     "dev:e2e": "vite",

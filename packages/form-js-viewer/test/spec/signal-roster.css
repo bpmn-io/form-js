@@ -1,0 +1,18 @@
+.signal-roster {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 32px;
+}
+
+.signal-roster-host {
+  background: #f0f2f5;
+  padding: 16px 24px;
+}
+
+.signal-roster-host fieldset {
+  margin-bottom: 16px;
+}
+
+.signal-roster-host label {
+  display: block;
+}
