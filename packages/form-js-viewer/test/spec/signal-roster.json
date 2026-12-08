@@ -1,0 +1,74 @@
+{
+  "type": "default",
+  "id": "Form_supportTicket",
+  "components": [
+    {
+      "type": "textfield",
+      "id": "Field_ticketName",
+      "key": "ticketName",
+      "label": "Subject",
+      "readonly": true
+    },
+    {
+      "type": "textarea",
+      "id": "Field_ticketDescription",
+      "key": "ticketDescription",
+      "label": "Customer message",
+      "readonly": true
+    },
+    {
+      "type": "radio",
+      "id": "Field_strategy",
+      "key": "strategy",
+      "label": "Answer strategy",
+      "values": [
+        { "label": "Reply to the ticket", "value": "reply" },
+        { "label": "Escalate to L2/L3 support", "value": "escalate" }
+      ],
+      "validate": { "required": true }
+    },
+    {
+      "type": "textarea",
+      "id": "Field_reply",
+      "key": "reply",
+      "label": "Your reply",
+      "validate": { "required": true },
+      "conditional": { "hide": "=strategy != \"reply\"" }
+    },
+    {
+      "type": "radio",
+      "id": "Field_team",
+      "key": "team",
+      "label": "Team",
+      "values": [
+        { "label": "L2 support", "value": "l2" },
+        { "label": "L3 support", "value": "l3" }
+      ],
+      "validate": { "required": true },
+      "conditional": { "hide": "=strategy != \"escalate\"" }
+    },
+    {
+      "type": "select",
+      "id": "Field_assignee",
+      "key": "assignee",
+      "label": "Assign to",
+      "valuesExpression": "=get value(roster, team)",
+      "validate": { "required": true },
+      "conditional": { "hide": "=strategy != \"escalate\" or roster = null" }
+    },
+    {
+      "type": "button",
+      "id": "Button_updateRoster",
+      "label": "Update team roster from CRM",
+      "action": "signal",
+      "signal": { "name": "update-roster" },
+      "conditional": { "hide": "=strategy != \"escalate\"" }
+    },
+    {
+      "type": "button",
+      "id": "Button_send",
+      "label": "Send",
+      "action": "submit"
+    }
+  ]
+}
