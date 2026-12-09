@@ -24,7 +24,7 @@ jobs:
       - name: Start server
         run: npm run start:visual-preview
       - name: Run Playwright tests
-        if: github.ref != 'refs/heads/develop' && github.ref != 'refs/heads/main'
+        if: github.ref != 'refs/heads/main'
         run: npm run test:visual
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
