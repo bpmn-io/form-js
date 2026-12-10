@@ -383,8 +383,9 @@
   cursor: move;
 }
 
-.fjs-cursor-not-allowed {
-  cursor: not-allowed;
+.fjs-cursor-not-allowed,
+.fjs-cursor-not-allowed * {
+  cursor: not-allowed !important;
 }
 
 /**
