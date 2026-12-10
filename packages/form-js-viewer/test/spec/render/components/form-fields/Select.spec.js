@@ -413,6 +413,73 @@ describe('Select', function () {
       });
     });
 
+    describe('expression options loading', function () {
+      const loading = { expressionLanguage: { isExpression: () => true, evaluate: () => undefined } };
+      const resolved = (opts) => ({ expressionLanguage: { isExpression: () => true, evaluate: () => opts } });
+
+      it('should keep initial value while expression options are loading', function () {
+        // given
+        const onChangeSpy = spy();
+
+        // when
+        createSelect({
+          onChange: onChangeSpy,
+          value: 'value2',
+          field: expressionField,
+          initialData: expressionFieldInitialData,
+          services: loading,
+        });
+
+        // then
+        expect(onChangeSpy).not.to.have.been.called;
+      });
+
+      it('should keep initial value once expression options resolve with it', function () {
+        // given
+        const onChangeSpy = spy();
+        const props = {
+          onChange: onChangeSpy,
+          value: 'value2',
+          field: expressionField,
+          initialData: expressionFieldInitialData,
+        };
+        const result = createSelect({ ...props, services: loading });
+
+        // when
+        createSelect(
+          {
+            ...props,
+            services: resolved([...expressionFieldInitialData.list1, ...expressionFieldInitialData.list2]),
+          },
+          result.rerender,
+        );
+
+        // then
+        expect(onChangeSpy).not.to.have.been.called;
+      });
+
+      it('should clear initial value once expression options resolve to empty', function () {
+        // given
+        const onChangeSpy = spy();
+        const props = {
+          onChange: onChangeSpy,
+          value: 'value2',
+          field: expressionField,
+          initialData: expressionFieldInitialData,
+        };
+        const result = createSelect({ ...props, services: loading });
+
+        // assume
+        expect(onChangeSpy).not.to.have.been.called;
+
+        // when
+        createSelect({ ...props, services: resolved([]) }, result.rerender);
+
+        // then
+        expect(onChangeSpy).to.have.been.calledWithMatch({ value: null });
+      });
+    });
+
     describe('interaction (dynamic data, valuesExpression)', function () {
       it('should set value through dropdown', async function () {
         // given
