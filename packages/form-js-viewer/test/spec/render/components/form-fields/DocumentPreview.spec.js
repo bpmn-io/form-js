@@ -187,26 +187,22 @@ describe('DocumentPreview', function () {
     };
     const fetchStub = sinon.stub(window, 'fetch').resolves({ ok: false });
 
-    try {
-      createDocumentPreview({
-        initialData: {
-          documents: [mockDocument],
-        },
-        services: {
-          expressionLanguage: mockExpressionLanguageService,
-          documentEndpointBuilder: mockDocumentEndpointBuilder,
-        },
-      });
+    createDocumentPreview({
+      initialData: {
+        documents: [mockDocument],
+      },
+      services: {
+        expressionLanguage: mockExpressionLanguageService,
+        documentEndpointBuilder: mockDocumentEndpointBuilder,
+      },
+    });
 
-      // when
-      await userEvent.click(screen.getByRole('button', { name: 'Download My document.png' }));
+    // when
+    await userEvent.click(screen.getByRole('button', { name: 'Download My document.png' }));
 
-      // then
-      expect(fetchStub).to.have.been.calledWith(mockDocument.endpoint, requestInit);
-      expect(mockDocumentEndpointBuilder.buildRequestInit).to.have.been.calledWith(mockDocument);
-    } finally {
-      fetchStub.restore();
-    }
+    // then
+    expect(fetchStub).to.have.been.calledWith(mockDocument.endpoint, requestInit);
+    expect(mockDocumentEndpointBuilder.buildRequestInit).to.have.been.calledWith(mockDocument);
   });
 
   it('should only refetch preview for changed document', async function () {
@@ -233,51 +229,46 @@ describe('DocumentPreview', function () {
       ok: true,
       blob: sinon.stub().resolves(new Blob()),
     });
-    const intersectionObserverStub = sinon.stub(window, 'IntersectionObserver').callsFake((callback) => ({
+    sinon.stub(window, 'IntersectionObserver').callsFake((callback) => ({
       observe: (element) => callback([{ isIntersecting: true, target: element }]),
       unobserve: sinon.stub(),
     }));
     const previewFetchStub = fetchStub.withArgs(mockDocument.endpoint, requestInit);
     const changedPreviewFetchStub = fetchStub.withArgs(changedDocument.endpoint, requestInit);
 
-    try {
-      const { rerender } = createDocumentPreview({
-        initialData: {
-          documents: [mockDocument],
-        },
-        services: {
-          expressionLanguage: mockExpressionLanguageService,
-          documentEndpointBuilder: mockDocumentEndpointBuilder,
-        },
-      });
+    const { rerender } = createDocumentPreview({
+      initialData: {
+        documents: [mockDocument],
+      },
+      services: {
+        expressionLanguage: mockExpressionLanguageService,
+        documentEndpointBuilder: mockDocumentEndpointBuilder,
+      },
+    });
 
-      await waitFor(() => {
-        expect(previewFetchStub).to.have.been.calledOnce;
-      });
-
-      // when
-      rerender();
-
-      // then
-      expect(mockDocumentEndpointBuilder.buildRequestInit).to.have.been.calledOnce;
+    await waitFor(() => {
       expect(previewFetchStub).to.have.been.calledOnce;
+    });
 
-      // when
-      rerender({
-        initialData: {
-          documents: [changedDocument],
-        },
-      });
+    // when
+    rerender();
 
-      // then
-      await waitFor(() => {
-        expect(changedPreviewFetchStub).to.have.been.calledOnce;
-      });
-      expect(mockDocumentEndpointBuilder.buildRequestInit).to.have.been.calledTwice;
-    } finally {
-      intersectionObserverStub.restore();
-      fetchStub.restore();
-    }
+    // then
+    expect(mockDocumentEndpointBuilder.buildRequestInit).to.have.been.calledOnce;
+    expect(previewFetchStub).to.have.been.calledOnce;
+
+    // when
+    rerender({
+      initialData: {
+        documents: [changedDocument],
+      },
+    });
+
+    // then
+    await waitFor(() => {
+      expect(changedPreviewFetchStub).to.have.been.calledOnce;
+    });
+    expect(mockDocumentEndpointBuilder.buildRequestInit).to.have.been.calledTwice;
   });
 
   it('should fallback to default fetch config if request config builder throws', async function () {
@@ -294,28 +285,23 @@ describe('DocumentPreview', function () {
       buildRequestInit: sinon.stub().throws(new Error('request init build failed')),
     };
     const fetchStub = sinon.stub(window, 'fetch').resolves({ ok: false });
-    const errorStub = sinon.stub(console, 'error');
+    sinon.stub(console, 'error');
 
-    try {
-      createDocumentPreview({
-        initialData: {
-          documents: [mockDocument],
-        },
-        services: {
-          expressionLanguage: mockExpressionLanguageService,
-          documentEndpointBuilder: mockDocumentEndpointBuilder,
-        },
-      });
+    createDocumentPreview({
+      initialData: {
+        documents: [mockDocument],
+      },
+      services: {
+        expressionLanguage: mockExpressionLanguageService,
+        documentEndpointBuilder: mockDocumentEndpointBuilder,
+      },
+    });
 
-      // when
-      await userEvent.click(screen.getByRole('button', { name: 'Download My document.png' }));
+    // when
+    await userEvent.click(screen.getByRole('button', { name: 'Download My document.png' }));
 
-      // then
-      expect(fetchStub).to.have.been.calledWith(mockDocument.endpoint, undefined);
-    } finally {
-      fetchStub.restore();
-      errorStub.restore();
-    }
+    // then
+    expect(fetchStub).to.have.been.calledWith(mockDocument.endpoint, undefined);
   });
 
   it('should type PDF preview as application/pdf, ignoring the response content type', async function () {
