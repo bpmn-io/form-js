@@ -86,7 +86,7 @@ const inputVariables = getSchemaVariables(schema, { outputs: false });
 - [Demo](https://demo.bpmn.io/form)
 - [Issues](https://github.com/bpmn-io/form-js/issues)
 - [Changelog](./packages/form-js/CHANGELOG.md)
-- [Contributing guide](https://github.com/bpmn-io/.github/blob/master/.github/CONTRIBUTING.md#create-a-pull-request)
+- [Contributing guide](https://github.com/bpmn-io/.github/blob/main/.github/CONTRIBUTING.md)
 - [Form schema](./docs/FORM_SCHEMA.md)
 
 ## Build and run
