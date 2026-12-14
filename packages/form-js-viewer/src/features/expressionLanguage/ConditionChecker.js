@@ -1,4 +1,4 @@
-import { get, set, values, isObject } from 'min-dash';
+import { get, set, values, isNil, isObject } from 'min-dash';
 import { buildExpressionContext, clone } from '../../util';
 
 /**
@@ -158,7 +158,15 @@ export class ConditionChecker {
     let recurse = false;
 
     do {
-      set(obj, workingValuePath, undefined);
+      const parent = get(obj, workingValuePath.slice(0, -1));
+
+      if (Array.isArray(parent)) {
+        // array entries become `null`: indexes stay stable and iteration visits every entry
+        parent[workingValuePath[workingValuePath.length - 1]] = null;
+      } else {
+        set(obj, workingValuePath, undefined);
+      }
+
       workingValuePath.pop();
       const parentObject = get(obj, workingValuePath);
       recurse = !!workingValuePath.length && (this._isEmptyObject(parentObject) || this._isEmptyArray(parentObject));
@@ -170,7 +178,7 @@ export class ConditionChecker {
   }
 
   _isEmptyArray(parentObject) {
-    return Array.isArray(parentObject) && (!parentObject.length || parentObject.every((item) => item === undefined));
+    return Array.isArray(parentObject) && (!parentObject.length || parentObject.every((item) => isNil(item)));
   }
 }
 
