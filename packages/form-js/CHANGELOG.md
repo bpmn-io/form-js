@@ -6,6 +6,8 @@ All notable changes to [form-js](https://github.com/bpmn-io/form-js) are documen
 
 _**Note:** Yet to be released changes appear here._
 
+## 2.2.3
+
 * `FIX`: ignore `undefined` rows in `Table`, e.g. entries hidden from a dynamic list
 * `FIX`: expose entries hidden from a dynamic list to expressions as `null`, not as array holes
 * `DEPS`: update to `@bpmn-io/feelin@7.2.0`
