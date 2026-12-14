@@ -47,9 +47,7 @@ export function Table(props) {
   const evaluatedColumns = useEvaluatedColumns(columnsExpression || '', columns);
   const columnKeys = evaluatedColumns.map(({ key }) => key);
   const evaluatedDataSource = useExpressionEvaluation(dataSource);
-  const data = Array.isArray(evaluatedDataSource)
-    ? evaluatedDataSource.filter((entry) => !isNil(entry) || typeof entry !== 'object')
-    : [];
+  const data = Array.isArray(evaluatedDataSource) ? evaluatedDataSource.filter((entry) => !isNil(entry)) : [];
   const sortedData = sortBy === null ? data : sortByColumn(data, sortBy.key, sortBy.direction);
 
   /** @type {unknown[][]} */
