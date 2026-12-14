@@ -8,6 +8,7 @@ _**Note:** Yet to be released changes appear here._
 
 * `FIX`: ignore `undefined` rows in `Table`, e.g. entries hidden from a dynamic list
 * `FIX`: expose entries hidden from a dynamic list to expressions as `null`, not as array holes
+* `DEPS`: update to `@bpmn-io/feelin@7.2.0`
 
 ## 2.2.2
 
