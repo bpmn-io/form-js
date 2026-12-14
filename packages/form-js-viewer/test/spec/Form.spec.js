@@ -539,6 +539,40 @@ describe('Form', function () {
     expect(groups).to.have.length(2);
   });
 
+  it('should expose hidden dynamic list entries as null, not as holes', async function () {
+    // given
+    const data = {
+      onlyShowRiskAbove: 6,
+      riskEntries: [
+        { risk: 3, name: 'Alice Johnson', date: '2023-03-01' },
+        { risk: 6, name: 'Bob Smith', date: '2023-03-05' },
+        { risk: 9, name: 'Carla Gomez', date: '2023-03-10' },
+        { risk: 12, name: 'David Lee', date: '2023-03-15' },
+      ],
+    };
+
+    await bootstrapForm({
+      container,
+      data,
+      schema: dynamicListTableFilterInteractionSchema,
+    });
+
+    // when
+    const formData = form._getState().data;
+    const evaluatedData = form.get('conditionChecker').applyConditions(formData, formData);
+
+    // then
+    // hidden entries keep their index, but are not skipped when iterating
+    expect(evaluatedData.riskEntries).to.have.length(4);
+    expect(Object.keys(evaluatedData.riskEntries)).to.have.length(4);
+    expect(evaluatedData.riskEntries).to.eql([
+      null,
+      null,
+      { risk: 9, name: 'Carla Gomez', date: '2023-03-10' },
+      { risk: 12, name: 'David Lee', date: '2023-03-15' },
+    ]);
+  });
+
   it('should not trigger required validation on initial load', async function () {
     // given
     const data = {};
