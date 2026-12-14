@@ -154,6 +154,35 @@ describe('Table', function () {
     expect(secondRow.querySelectorAll('.fjs-table-td')[2].textContent).to.eql('2020-01-02');
   });
 
+  it('should ignore nullish rows', function () {
+    // given
+    const DATA = [undefined, { id: 1, name: 'foo', date: '2020-01-01' }, null, { id: 2, name: 'bar', date: '2020-01-02' }];
+
+    // when
+    const { container } = createTable({
+      initialData: {
+        data: DATA,
+      },
+      field: {
+        ...defaultField,
+        columns: MOCK_COLUMNS,
+        dataSource: '=data',
+      },
+      services: {
+        expressionLanguage: {
+          isExpression: () => true,
+          evaluate: () => DATA,
+        },
+      },
+    });
+
+    // then
+    const bodyRows = container.querySelectorAll('.fjs-table-body .fjs-table-tr');
+
+    expect(bodyRows).to.have.length(2);
+    expect([...bodyRows].map((row) => row.querySelector('.fjs-table-td').textContent)).to.eql(['1', '2']);
+  });
+
   it('should serialize object table cells', function () {
     // when
     const DATA = [
