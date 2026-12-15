@@ -14,14 +14,14 @@ export const form = {
 export const errors = [
   {
     instancePath: '/components/0/showSubmit',
-    schemaPath: '#/properties/components/items/allOf/1/allOf/28/then/properties/showSubmit/false schema',
+    schemaPath: '#/properties/components/items/allOf/1/allOf/29/then/properties/showSubmit/false schema',
     keyword: 'false schema',
     params: {},
     message: 'boolean schema is false',
   },
   {
     instancePath: '/components/0',
-    schemaPath: '#/properties/components/items/allOf/1/allOf/28/if',
+    schemaPath: '#/properties/components/items/allOf/1/allOf/29/if',
     keyword: 'if',
     params: { failingKeyword: 'then' },
     message: 'must match "then" schema',
