@@ -6,6 +6,10 @@ All notable changes to [form-js](https://github.com/bpmn-io/form-js) are documen
 
 _**Note:** Yet to be released changes appear here._
 
+## 2.3.0
+
+* `FEAT`: support `signal` buttons ([#1586](https://github.com/bpmn-io/form-js/pull/1586))
+
 ## 2.2.3
 
 * `FIX`: ignore `undefined` rows in `Table`, e.g. entries hidden from a dynamic list
