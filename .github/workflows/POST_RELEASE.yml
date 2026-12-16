@@ -31,21 +31,6 @@ jobs:
           if [[ ${{ env.TAG }} =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
           then echo "STABLE_RELEASE=true" >> $GITHUB_ENV
           fi
-      - name: Update demo
-        if: ${{ env.STABLE_RELEASE == 'true' }}
-        env:
-          BPMN_IO_TOKEN: ${{ secrets.BPMN_IO_TOKEN }}
-          BPMN_IO_EMAIL: ${{ secrets.BPMN_IO_EMAIL }}
-          BPMN_IO_USERNAME: ${{ secrets.BPMN_IO_USERNAME }}
-          BPMN_IO_DEMO_ENDPOINT: ${{ secrets.BPMN_IO_DEMO_ENDPOINT }}
-        run: tasks/stages/update-demo
-      - name: Update examples
-        if: ${{ env.STABLE_RELEASE == 'true' }}
-        env:
-          BPMN_IO_TOKEN: ${{ secrets.BPMN_IO_TOKEN }}
-          BPMN_IO_EMAIL: ${{ secrets.BPMN_IO_EMAIL }}
-          BPMN_IO_USERNAME: ${{ secrets.BPMN_IO_USERNAME }}
-        run: tasks/stages/update-examples
       - name: Create app token
         id: website-token
         if: ${{ env.STABLE_RELEASE == 'true' }}
