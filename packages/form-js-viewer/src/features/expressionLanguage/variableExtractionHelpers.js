@@ -97,7 +97,7 @@ const _smartExtractVariableNames = (node, initialDepth, specialDepthAccessors) =
   for (let i = 0; i < pathNodes.length; i++) {
     const currentAccessor = pathNodes[i].variableName;
 
-    if (currentAccessor in specialDepthAccessors) {
+    if (Object.prototype.hasOwnProperty.call(specialDepthAccessors, currentAccessor)) {
       const depthOffsets = specialDepthAccessors[currentAccessor];
 
       // if the current accessor is a special keyword, we need to expand the current depth info set
