@@ -696,17 +696,31 @@ describe('playground', function () {
     });
   });
 
-  it('should navigate pages in preview', async function () {
+  it('should keep the preview page and edited data when switching controls off', async function () {
     // given
     await act(() => {
       playground = new Playground({ container, schema: pagingSchema, data: { name: 'Bob', age: 5 } });
     });
 
+    const form = playground.getForm();
+    const root = form._container.closest('.fjs-pgl-root');
+    await act(() => domQuery('.fjs-page-next', root).click());
+    await act(() => {
+      form._update({ fieldInstance: getFieldInstance(form, 'guardian'), value: 'Alex' });
+    });
+
     // when
-    await act(() => domQuery('[aria-label="Form Preview"] .fjs-page-next', container).click());
+    const select = domQuery('select[aria-label="Form controls"]', root);
+    await act(() => {
+      select.value = 'hide';
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+    });
 
     // then
-    expect(playground.getForm().get('paging').getCurrentPage().id).to.eql('Page_guardian');
+    const viewer = playground.getForm();
+    expect(viewer.get('paging').getCurrentPage().id).to.eql('Page_guardian');
+    expect(domQuery('input[id$="Field_guardian"]', viewer._container).value).to.eql('Alex');
+    expect(domQuery('.fjs-page-navigation', viewer._container)).not.to.exist;
   });
 
   it('should navigate pages in read-only preview without validation', async function () {

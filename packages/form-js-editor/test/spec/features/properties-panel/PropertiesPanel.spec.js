@@ -286,7 +286,7 @@ describe('properties panel', function () {
           expect(editFieldSpy).to.have.been.calledWith(field, ['action'], 'submit');
         });
 
-        it('should offer signal action', function () {
+        it('should offer signal and page navigation actions', function () {
           // given
           const field = schema.components.find(({ action }) => action === 'submit');
 
@@ -301,7 +301,7 @@ describe('properties panel', function () {
           // then
           const options = Array.from(input.options).map(({ value }) => value);
 
-          expect(options).to.eql(['submit', 'reset', 'signal']);
+          expect(options).to.eql(['submit', 'reset', 'previous', 'next', 'signal']);
         });
 
         it('should remove signal when changing action', function () {

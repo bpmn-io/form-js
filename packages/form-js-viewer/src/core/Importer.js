@@ -1,4 +1,5 @@
 import { clone } from '../util';
+import { isFormControls } from '../features/form-controls/util';
 
 export class Importer {
   /**
@@ -101,6 +102,22 @@ export class Importer {
    * @return {Array<any>} imported components
    */
   importFormFields(components, parentId) {
+    const parent = this._formFieldRegistry.get(parentId);
+    const controlsIndex = components.findIndex(isFormControls);
+
+    if (controlsIndex !== -1 && (parent._parent || controlsIndex !== components.length - 1)) {
+      throw new Error('Form controls must appear at most once, last at the root of a form');
+    }
+
+    const row = components[controlsIndex]?.layout?.row;
+    if (row && components.slice(0, -1).some((field) => field.layout?.row === row)) {
+      throw new Error('Form controls must have their own row');
+    }
+
+    if (parent.type === 'formcontrols' && components.some(({ type }) => type !== 'button')) {
+      throw new Error('Form controls can only contain buttons');
+    }
+
     return components.map((component, index) => {
       return this.importFormField(component, parentId, index);
     });

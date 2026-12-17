@@ -45,6 +45,7 @@ export function PlaygroundRoot(config) {
   const inputDataRef = useRef();
   const outputDataRef = useRef();
   const previewModeRef = useRef('editable');
+  const setRenderControlsRef = useRef();
 
   const [showEmbed, setShowEmbed] = useState(false);
   const [schema, setSchema] = useState();
@@ -68,15 +69,41 @@ export function PlaygroundRoot(config) {
       contentAttributes: { 'aria-label': 'Form Output', tabIndex: 0 },
     }));
 
-    const formViewer = (formViewerRef.current = new Form({
-      container: viewerContainerRef.current,
-      additionalModules: [...(additionalModules || []), ...(viewerAdditionalModules || [])],
-      properties: {
-        ...getPreviewModeProperties(previewModeRef.current),
-        ...(viewerProperties || {}),
-        ariaLabel: 'Form Preview',
-      },
-    }));
+    const createPreview = (renderControls, properties = viewerProperties) => {
+      const viewer = (formViewerRef.current = new Form({
+        container: viewerContainerRef.current,
+        additionalModules: [...(additionalModules || []), ...(viewerAdditionalModules || [])],
+        formControls: { render: renderControls },
+        properties: {
+          ...getPreviewModeProperties(previewModeRef.current),
+          ...properties,
+          ariaLabel: 'Form Preview',
+        },
+      }));
+
+      const updateOutput = () => outputDataEditor.setValue(toString(viewer._getSubmitData()));
+      viewer.on('changed', updateOutput);
+      viewer.on('formFieldInstance.added', updateOutput);
+      viewer.on('formFieldInstance.removed', updateOutput);
+      return viewer;
+    };
+
+    createPreview(true);
+
+    setRenderControlsRef.current = (renderControls) => {
+      const viewer = formViewerRef.current;
+      const { schema, data, properties } = viewer._getState();
+      const page = viewer.get('paging', false)?.getCurrentPage()?.id;
+      viewer.destroy();
+      const preview = createPreview(renderControls, properties);
+      if (schema) {
+        preview.importSchema(schema, data);
+        // Restore the page without navigating or validating again.
+        if (page) {
+          preview.get('paging')._setCurrentPage(page);
+        }
+      }
+    };
 
     const formEditor = (formEditorRef.current = new FormEditor({
       container: editorContainerRef.current,
@@ -136,16 +163,6 @@ export function PlaygroundRoot(config) {
       emit('formPlayground.rendered');
     });
 
-    const updateOutputData = () => {
-      const submitData = formViewer._getSubmitData();
-      outputDataEditor.setValue(toString(submitData));
-    };
-
-    // pipe viewer changes to output data editor
-    formViewer.on('changed', updateOutputData);
-    formViewer.on('formFieldInstance.added', updateOutputData);
-    formViewer.on('formFieldInstance.removed', updateOutputData);
-
     inputDataEditor.on('changed', (event) => {
       try {
         setData(JSON.parse(event.value));
@@ -161,7 +178,7 @@ export function PlaygroundRoot(config) {
     return () => {
       inputDataEditor.destroy();
       outputDataEditor.destroy();
-      formViewer.destroy();
+      formViewerRef.current.destroy();
       formEditor.destroy();
     };
   }, [
@@ -290,6 +307,16 @@ export function PlaygroundRoot(config) {
               <option value="editable">Editable</option>
               <option value="readOnly">Read-only</option>
               <option value="disabled">Disabled</option>
+            </select>
+          </Section.HeaderItem>
+          <Section.HeaderItem>
+            <select
+              class="fjs-pgl-select"
+              aria-label="Form controls"
+              title="Form controls"
+              onChange={(event) => setRenderControlsRef.current(event.currentTarget.value === 'render')}>
+              <option value="render">Controls</option>
+              <option value="hide">No controls</option>
             </select>
           </Section.HeaderItem>
           <div ref={viewerContainerRef} class="fjs-pgl-form-container"></div>

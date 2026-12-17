@@ -16,6 +16,58 @@ describe('features/modeling', function () {
     }),
   );
 
+  describe('form controls', function () {
+    it('seeds only Submit on a single-page form, preserves it on conversion, and undoes creation', inject(function (
+      modeling,
+      formFieldRegistry,
+      commandStack,
+    ) {
+      // given
+      const root = formFieldRegistry.getForm();
+      const controls = modeling.addFormField({ type: 'formcontrols' }, root, root.components.length);
+
+      // when
+      modeling.updatePaging(true);
+
+      // then
+      expect(root.components.map(({ type }) => type)).to.eql(['page', 'formcontrols']);
+      expect(controls.components.map(({ action }) => action)).to.eql(['submit']);
+
+      // when
+      commandStack.undo();
+      commandStack.undo();
+
+      // then
+      expect(root.components).not.to.include(controls);
+      expect(formFieldRegistry.get(controls.id)).not.to.exist;
+    }));
+
+    it('seeds navigation in a paged form and rejects invalid model operations', inject(function (
+      modeling,
+      formFieldRegistry,
+    ) {
+      // given
+      const root = formFieldRegistry.getForm();
+      modeling.updatePaging(true);
+      const controls = modeling.addFormField({ type: 'formcontrols' }, root, 0);
+      const [page] = root.components;
+
+      // then
+      expect(controls.components.map(({ action }) => action)).to.eql(['previous', 'next', 'submit']);
+      expect(() => modeling.addFormField({ type: 'formcontrols' }, root, 2)).to.throw('at most once');
+      expect(() => modeling.addFormField({ type: 'textfield' }, controls, 3)).to.throw('only contain buttons');
+      expect(() => modeling.moveFormField(controls, root, page, 1, 0)).to.throw('last at the root');
+      expect(() => modeling.moveFormField(controls, root, root, 1, 0)).to.throw('last at the root');
+
+      // when
+      modeling.updatePaging(false);
+
+      // then
+      expect(root.components.at(-1)).to.equal(controls);
+      expect(root.components.some(({ type }) => type === 'page')).to.be.false;
+    }));
+  });
+
   describe('#addFormField', function () {
     const targetIndex = 0;
 

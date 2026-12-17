@@ -163,7 +163,9 @@ export function FormField(props) {
   }
 
   return (
-    <Column field={field} class={gridColumnClasses(field)}>
+    <Column
+      field={field}
+      class={props.actionBar ? 'fjs-layout-column fjs-layout-column-auto' : gridColumnClasses(field)}>
       <Element class="fjs-element" field={field}>
         {formFieldElement}
       </Element>

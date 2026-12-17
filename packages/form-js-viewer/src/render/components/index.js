@@ -5,6 +5,7 @@ import { Default } from './form-fields/Default';
 import { Datetime } from './form-fields/Datetime';
 import { Group } from './form-fields/Group';
 import { Page } from './form-fields/Page';
+import { FormControls } from './form-fields/FormControls';
 import { IFrame } from './form-fields/IFrame';
 import { Image } from './form-fields/Image';
 import { Numberfield } from './form-fields/Number';
@@ -41,6 +42,7 @@ export {
   FormField,
   Group,
   Page,
+  FormControls,
   IFrame,
   DynamicList,
   Image,
@@ -88,6 +90,7 @@ export const formFields = [
   /* Containers */
   Group,
   Page,
+  FormControls,
   DynamicList,
   IFrame,
 

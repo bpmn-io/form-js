@@ -30,6 +30,7 @@ export const iconsByType = (type) => {
     checklist: ChecklistIcon,
     columns: ColumnsIcon,
     datetime: DatetimeIcon,
+    formcontrols: ButtonIcon,
     group: GroupIcon,
     page: FormIcon,
     iframe: IFrameIcon,

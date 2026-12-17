@@ -58,6 +58,30 @@ describe('validation', function () {
 
   testForm('pages');
 
+  it('accepts a form controls container at the root alongside pages or fields', function () {
+    const controls = { type: 'formcontrols', components: [{ type: 'button', action: 'next' }] };
+
+    expect(validateForm({ type: 'default', components: [{ type: 'page', components: [] }, controls] }).valid).to.be
+      .true;
+    expect(validateForm({ type: 'default', components: [{ type: 'textfield', key: 'name' }, controls] }).valid).to.be
+      .true;
+  });
+
+  it('rejects nested form controls and non-button children', function () {
+    expect(
+      validateForm({
+        type: 'default',
+        components: [{ type: 'group', components: [{ type: 'formcontrols', components: [] }] }],
+      }).valid,
+    ).to.be.false;
+    expect(
+      validateForm({
+        type: 'default',
+        components: [{ type: 'formcontrols', components: [{ type: 'textfield', key: 'name' }] }],
+      }).valid,
+    ).to.be.false;
+  });
+
   testForm('page-mixed-not-allowed');
 
   testForm('page-nested-not-allowed');

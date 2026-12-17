@@ -1,6 +1,8 @@
 import { FormField } from './FormField';
 import { PoweredBy } from './PoweredBy';
 import { LocalExpressionContext } from '../context/LocalExpressionContext';
+import { isFormControls } from '../../features/form-controls/util';
+import { isPagedForm } from '../../features/paging/util';
 
 import { useMemo } from 'preact/hooks';
 import { useFilteredFormData, useService } from '../hooks';
@@ -9,6 +11,7 @@ const noop = () => {};
 
 export function FormComponent(props) {
   const form = useService('form');
+  const config = useService('config.formControls', false);
 
   const { schema, properties } = form._getState();
 
@@ -18,6 +21,13 @@ export function FormComponent(props) {
 
   const handleSubmit = (event) => {
     event.preventDefault();
+
+    if (
+      !event.submitter &&
+      (schema.components.some(isFormControls) || (config?.render === false && isPagedForm(schema)))
+    ) {
+      return;
+    }
 
     onSubmit();
   };

@@ -93,7 +93,7 @@ function EmptyForm() {
 function Empty(props) {
   const translate = useService('translate');
 
-  if (['group', 'dynamiclist', 'page'].includes(props.field.type)) {
+  if (['group', 'dynamiclist', 'page', 'formcontrols'].includes(props.field.type)) {
     return <EmptyGroup translate={translate} />;
   }
 
@@ -179,7 +179,7 @@ function Element(props) {
       classes.push('fjs-editor-selected');
     }
 
-    const grouplike = ['group', 'dynamiclist', 'page'].includes(type);
+    const grouplike = ['group', 'dynamiclist', 'page', 'formcontrols'].includes(type);
 
     if (grouplike) {
       classes.push(showOutline ? 'fjs-outlined' : 'fjs-dashed-outlined');
@@ -304,11 +304,11 @@ function Row(props) {
 function Column(props) {
   const { field } = props;
 
-  const classes = [DRAG_MOVE_CLS];
-
   if (field.type === 'default') {
     return props.children;
   }
+
+  const classes = [DRAG_MOVE_CLS];
 
   if (props.class) {
     classes.push(...props.class.split(' '));

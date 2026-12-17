@@ -1,10 +1,13 @@
 /**
  * @param {Object} form
  *
- * @returns {boolean} whether the form is a multi-page form, i.e. all its root components are pages
+ * @returns {boolean} whether the root contains pages and no ordinary fields
  */
 export function isPagedForm(form) {
   const { components = [] } = form || {};
 
-  return components.length > 0 && components.every((component) => component.type === 'page');
+  return (
+    components.some((component) => component.type === 'page') &&
+    components.every((component) => ['page', 'formcontrols'].includes(component.type))
+  );
 }

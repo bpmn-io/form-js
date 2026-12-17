@@ -290,6 +290,22 @@
   padding: 0 3px;
 }
 
+.fjs-editor-container .fjs-form-field-formcontrols .fjs-layout-column {
+  flex: none;
+  inline-size: auto;
+  max-inline-size: 100%;
+  padding-inline: 0;
+}
+
+.fjs-editor-container .fjs-form-field-formcontrols .fjs-layout-row {
+  gap: calc(1rem - 4px);
+  margin-inline: 0;
+}
+
+.fjs-editor-container .fjs-form-field-formcontrols .fjs-form-field-button {
+  margin: 0;
+}
+
 .fjs-editor-container .fjs-field-resize-handle {
   resize: horizontal;
   position: absolute;

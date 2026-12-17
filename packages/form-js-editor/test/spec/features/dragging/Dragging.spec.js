@@ -117,5 +117,19 @@ describe('features/dragging', function () {
       // then
       expect(error).not.to.exist;
     }));
+
+    it('should only accept Form controls as the last root row', inject(function (dragging) {
+      const root = getContainer('Form_1');
+      const entry = createPaletteElement('formcontrols');
+
+      expect(dragging.validateDrop(entry, root, root.firstElementChild)).to.exist;
+      expect(dragging.validateDrop(entry, getRow('Row_1'))).to.exist;
+      expect(dragging.validateDrop(entry, root)).not.to.exist;
+
+      dragging.handleElementDrop(entry, root, container.querySelector('.fjs-palette-fields'), null, { cancel() {} });
+
+      expect(dragging.validateDrop(createPaletteElement('textfield'), root)).to.exist;
+      expect(dragging.validateDrop(entry, root)).to.exist;
+    }));
   });
 });

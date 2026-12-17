@@ -95,7 +95,7 @@ export class FormLayouter {
   calculateLayout(formField) {
     const { type, components } = formField;
 
-    if (!['default', 'group', 'dynamiclist', 'page'].includes(type) || !components) {
+    if (!['default', 'group', 'dynamiclist', 'page', 'formcontrols'].includes(type) || !components) {
       return;
     }
 

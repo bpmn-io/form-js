@@ -91,6 +91,42 @@ describe('features/paging', function () {
       return { left: input.left - form.left, top: input.top - form.top };
     };
 
+    const getPageFields = (pageId) =>
+      container.querySelectorAll(
+        `[data-page-id="${pageId}"] .fjs-input-group, [data-page-id="${pageId}"] .fjs-textarea`,
+      );
+
+    const expectFooterRow = (buttons, fields, primaryLabel) => {
+      const rects = buttons.map((button) => button.getBoundingClientRect());
+      const lastField = fields[fields.length - 1].getBoundingClientRect();
+
+      // buttons share one row below the content, starting at the field edge
+      expect(new Set(rects.map(({ top }) => top)).size).to.eql(1);
+      expect(rects[0].top).to.be.above(lastField.bottom);
+      expect(rects[0].left).to.eql(fields[0].getBoundingClientRect().left);
+
+      // ...adjacent, not spread over columns
+      rects.slice(1).forEach((rect, index) => {
+        expect(rect.left - rects[index].right).to.be.within(1, 24);
+      });
+
+      // one primary action, others secondary
+      const primary = buttons.filter((button) => getComputedStyle(button).backgroundColor !== 'rgba(0, 0, 0, 0)');
+
+      expect(primary.map((button) => button.textContent)).to.eql([primaryLabel]);
+    };
+
+    const formControls = {
+      id: 'Controls',
+      type: 'formcontrols',
+      components: [
+        { id: 'Previous', type: 'button', action: 'previous', label: 'Back' },
+        { id: 'Save', type: 'button', action: 'signal', signal: { name: 'save' }, label: 'Save' },
+        { id: 'Next', type: 'button', action: 'next', label: 'Next' },
+        { id: 'Submit', type: 'button', action: 'submit', label: 'Submit' },
+      ],
+    };
+
     it('should lay out page content like a single-page form', async function () {
       // given
       await bootstrapForm({ schema: { type: 'default', components: [textField] } });
@@ -119,32 +155,83 @@ describe('features/paging', function () {
         expect(getCurrentPageId()).to.eql(pageId);
 
         // then
-        const page = container.querySelector(`[data-page-id="${pageId}"] .fjs-form-field-page`);
-        const fields = page.querySelectorAll('.fjs-input-group, .fjs-textarea');
-        const lastField = fields[fields.length - 1].getBoundingClientRect();
-
         const buttons = [...container.querySelectorAll('.fjs-page-navigation .fjs-button')];
-        const rects = buttons.map((button) => button.getBoundingClientRect());
 
-        // buttons share one row below the page content, starting at the field edge
-        expect(new Set(rects.map(({ top }) => top)).size).to.eql(1);
-        expect(rects[0].top).to.be.above(lastField.bottom);
-        expect(rects[0].left).to.eql(fields[0].getBoundingClientRect().left);
-
-        // ...adjacent, not spread over columns
-        rects.slice(1).forEach((rect, index) => {
-          expect(rect.left - rects[index].right).to.be.within(1, 24);
-        });
-
-        // only next / submit is primary
-        const primary = buttons.filter((button) => getComputedStyle(button).backgroundColor !== 'rgba(0, 0, 0, 0)');
-
-        expect(primary).to.have.length(1);
-        expect(primary[0].matches(pageId === 'Page_summary' ? '.fjs-page-submit' : '.fjs-page-next')).to.be.true;
+        expectFooterRow(buttons, getPageFields(pageId), pageId === 'Page_summary' ? 'Submit' : 'Next');
 
         // when
         await act(() => paging.next());
       }
+    });
+
+    it('should render authored form controls as one footer row', async function () {
+      // given
+      await bootstrapForm({
+        schema: { ...schema, components: [...schema.components, formControls] },
+        data: { name: 'Bob', age: 5, guardian: 'Alice' },
+      });
+
+      const paging = form.get('paging');
+
+      for (const pageId of ['Page_person', 'Page_guardian', 'Page_summary']) {
+        // assume
+        expect(getCurrentPageId()).to.eql(pageId);
+
+        // then
+        const buttons = [...container.querySelectorAll('.fjs-form-actions .fjs-button')];
+
+        expect(buttons).to.have.length.above(1);
+        expectFooterRow(buttons, getPageFields(pageId), pageId === 'Page_summary' ? 'Submit' : 'Next');
+
+        // when
+        await act(() => paging.next());
+      }
+    });
+
+    it('should wrap authored form controls that do not fit into further rows', async function () {
+      // given
+      container.style.width = '240px';
+
+      const labels = ['Back', 'Save a draft for later', 'An extraordinarily long action label', 'Next', 'Submit'];
+      const controls = {
+        type: 'formcontrols',
+        components: labels.map((label) => ({ type: 'button', action: 'signal', signal: { name: 's' }, label })),
+      };
+
+      // when
+      await bootstrapForm({ schema: { type: 'default', components: [textField, controls] } });
+
+      // then
+      const buttons = [...container.querySelectorAll('.fjs-form-actions .fjs-button')];
+      const rects = buttons.map((button) => button.getBoundingClientRect());
+      const bounds = getRect('.fjs-form');
+
+      rects.forEach((rect) => {
+        expect(rect.left).to.be.at.least(bounds.left);
+        expect(rect.right).to.be.at.most(bounds.right);
+      });
+
+      // wrapped rows start at the field edge
+      const rowStarts = rects.filter((rect, index) => index === 0 || rect.top !== rects[index - 1].top);
+
+      expect(rowStarts.length).to.be.above(1);
+      rowStarts.forEach(({ left }) => expect(left).to.eql(getRect('.fjs-input-group').left));
+    });
+
+    it('should render authored form controls as one footer row on a single-page form', async function () {
+      // when
+      const controls = {
+        ...formControls,
+        components: [...formControls.components, { id: 'Send', type: 'button', action: 'submit', label: 'Send' }],
+      };
+
+      await bootstrapForm({ schema: { type: 'default', components: [textField, controls] } });
+
+      // then
+      const buttons = [...container.querySelectorAll('.fjs-form-actions .fjs-button')];
+
+      expect(buttons.map((button) => button.textContent)).to.eql(['Save', 'Submit', 'Send']);
+      expectFooterRow(buttons, container.querySelectorAll('.fjs-input-group'), 'Submit');
     });
   });
 
@@ -412,7 +499,7 @@ describe('features/paging', function () {
 
     it('should NOT render navigation if disabled via option', async function () {
       // when
-      await bootstrapForm({ paging: { navigation: false } });
+      await bootstrapForm({ formControls: { render: false } });
 
       // then
       expect(getShownPages()).to.have.length(1);
