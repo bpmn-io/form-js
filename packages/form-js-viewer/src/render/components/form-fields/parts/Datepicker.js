@@ -130,8 +130,13 @@ export function Datepicker(props) {
         e.preventDefault();
       }
 
-      if (e.code === 'Enter') {
+      if (e.key === 'Enter') {
         setIsInputDirty(false);
+
+        // the open calendar owns <Enter>: it commits the date, but does not submit the form
+        if (flatpickrInstance.isOpen) {
+          e.preventDefault();
+        }
       }
     },
     [flatpickrInstance, isInputDirty],

@@ -123,7 +123,12 @@ export function Timepicker(props) {
         useDropdown && setDropdownIsOpen(false);
         break;
       case 'Enter':
-        !dropdownIsOpen && propagateRawToMinute();
+        if (dropdownIsOpen) {
+          // the open dropdown owns <Enter>: it picks an option, but does not submit the form
+          e.preventDefault();
+        } else {
+          propagateRawToMinute();
+        }
         break;
     }
   };

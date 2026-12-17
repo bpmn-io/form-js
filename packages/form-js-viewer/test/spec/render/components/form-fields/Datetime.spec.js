@@ -1,6 +1,6 @@
 import { expect } from 'chai';
 import * as sinon from 'sinon';
-import { cleanup, render, waitFor, screen } from '@testing-library/preact/pure';
+import { act, cleanup, createEvent, fireEvent, render, waitFor, screen } from '@testing-library/preact/pure';
 import userEvent from '@testing-library/user-event';
 
 import { Datetime } from '../../../../../src/render/components/form-fields/Datetime';
@@ -151,13 +151,43 @@ describe('Datetime', function () {
     });
 
     describe('change handling', function () {
+      for (const code of ['Enter', 'NumpadEnter']) {
+        it(`should commit date with <${code}> and prevent implicit submission`, async function () {
+          // given
+          const onChangeSpy = spy();
+          const { container } = createDatetime({ onChange: onChangeSpy, value: null });
+          const dateInput = container.querySelector('input[type="text"]');
+
+          await userEvent.click(dateInput);
+          await userEvent.type(dateInput, '01/01/2000');
+
+          // assume
+          expect(container.querySelector('.flatpickr-calendar.open')).to.exist;
+          expect(onChangeSpy).not.to.have.been.called;
+
+          // when
+          // flatpickr uses the legacy keyCode to recognize <Enter>
+          const enter = createEvent.keyDown(dateInput, { key: 'Enter', code, keyCode: 13 });
+          fireEvent(dateInput, enter);
+
+          // then
+          expect(onChangeSpy).to.have.been.calledWithMatch({ value: '2000-01-01' });
+          expect(enter.defaultPrevented).to.be.true;
+        });
+      }
+
       it('should change date (keyboard)', async function () {
         // given
         const onChangeSpy = spy();
+        const onEnter = spy();
 
         const { container } = createDatetime({
           onChange: onChangeSpy,
           value: '1996-11-13',
+        });
+
+        container.addEventListener('keydown', (event) => {
+          if (event.key === 'Enter') onEnter();
         });
 
         // when
@@ -172,6 +202,7 @@ describe('Datetime', function () {
             value: '2000-01-01',
           });
         });
+        expect(onEnter).not.to.have.been.called;
       });
 
       it('should change date (mouse)', async function () {
@@ -605,6 +636,44 @@ describe('Datetime', function () {
         const focusedItem = dropdown.querySelector('.fjs-dropdownlist-item.focused');
 
         expect(focusedItem.innerText).to.equal('11:00');
+      });
+
+      it('should pick with <Enter> without submitting the form', async function () {
+        // given
+        const onChange = spy();
+        const onSubmit = spy((event) => event.preventDefault());
+        const form = document.createElement('form');
+
+        container.querySelector('.fjs-form').appendChild(form);
+        form.addEventListener('submit', onSubmit);
+
+        createDatetime({ container: form, field: { ...timeField, use24h: true }, value: '11:00', onChange });
+
+        const timeInput = form.querySelector('input[type="text"]');
+        act(() => timeInput.focus());
+        fireEvent.keyDown(timeInput, { key: 'ArrowDown' });
+
+        // assume
+        expect(document.activeElement).to.equal(timeInput);
+        expect(timeInput.value).to.equal('11:00');
+        expect(form.querySelector('.fjs-dropdownlist-item.focused').innerText).to.equal('11:15');
+
+        // when
+        await userEvent.keyboard('{Enter}');
+
+        // then
+        await waitFor(() => {
+          expect(onChange).to.have.been.calledWithMatch({ value: '11:15' });
+        });
+        expect(timeInput.value).to.equal('11:15');
+        expect(form.querySelector('.fjs-dropdownlist')).not.to.exist;
+        expect(onSubmit).not.to.have.been.called;
+
+        // when
+        await userEvent.keyboard('{Enter}');
+
+        // then
+        expect(onSubmit).to.have.been.calledOnce;
       });
     });
 
