@@ -8,7 +8,6 @@ export function createEnterKeydownEvent() {
     key: 'Enter',
     charCode: 13,
     keyCode: 13,
-    bubbles: true,
   });
 }
 
