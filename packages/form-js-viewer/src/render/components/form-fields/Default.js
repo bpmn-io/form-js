@@ -4,6 +4,7 @@ import { useService } from '../../hooks';
 import { FormField } from '../FormField';
 import { ChildrenRenderer } from './parts/ChildrenRenderer';
 import { FormActionBar } from './parts/FormActionBar';
+import { PagingHeader } from './parts/PagingHeader';
 
 export function Default(props) {
   const { Empty } = useContext(FormRenderContext);
@@ -32,6 +33,7 @@ function PagedChildrenRenderer(props) {
 
   const eventBus = useService('eventBus');
   const formActions = useService('formActions', false);
+  const pagingConfig = useService('config.paging', false);
 
   const [, forceUpdate] = useReducer((count) => count + 1, 0);
 
@@ -86,6 +88,9 @@ function PagedChildrenRenderer(props) {
 
   return (
     <div ref={rootRef} class="fjs-vertical-layout fjs-children fjs-pages" onKeyDown={onKeyDown}>
+      {pagingConfig?.header && currentPage && (
+        <PagingHeader paging={paging} variant={pagingConfig.header} disabled={restProps.disabled} />
+      )}
       {field.components.map((page) => (
         <div key={page.id} data-page-id={page.id} hidden={page !== currentPage}>
           <FormField {...restProps} field={page} />
