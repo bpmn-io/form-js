@@ -1,4 +1,4 @@
-import { useCallback, useEffect } from 'preact/hooks';
+import { useCallback, useEffect, useLayoutEffect } from 'preact/hooks';
 import { useExpressionEvaluation, useDeepCompareMemoize, useService } from '../../hooks';
 
 import isEqual from 'lodash/isEqual';
@@ -19,7 +19,8 @@ export function ExpressionField(props) {
     onChange && onChange({ field, value: evaluationMemo, shouldNotRecompute: true });
   }, [field, evaluationMemo, onChange]);
 
-  useEffect(() => {
+  // compute before the next user interaction, e.g. a click that submits
+  useLayoutEffect(() => {
     if (
       computeOn !== 'change' ||
       isEqual(evaluationMemo, value) ||
