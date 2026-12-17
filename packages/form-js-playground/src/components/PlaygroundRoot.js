@@ -45,7 +45,8 @@ export function PlaygroundRoot(config) {
   const inputDataRef = useRef();
   const outputDataRef = useRef();
   const previewModeRef = useRef('editable');
-  const setRenderControlsRef = useRef();
+  const previewOptionsRef = useRef({ formControls: { render: true }, paging: {} });
+  const updatePreviewRef = useRef();
 
   const [showEmbed, setShowEmbed] = useState(false);
   const [schema, setSchema] = useState();
@@ -69,11 +70,11 @@ export function PlaygroundRoot(config) {
       contentAttributes: { 'aria-label': 'Form Output', tabIndex: 0 },
     }));
 
-    const createPreview = (renderControls, properties = viewerProperties) => {
+    const createPreview = (properties = viewerProperties) => {
       const viewer = (formViewerRef.current = new Form({
         container: viewerContainerRef.current,
         additionalModules: [...(additionalModules || []), ...(viewerAdditionalModules || [])],
-        formControls: { render: renderControls },
+        ...previewOptionsRef.current,
         properties: {
           ...getPreviewModeProperties(previewModeRef.current),
           ...properties,
@@ -88,14 +89,17 @@ export function PlaygroundRoot(config) {
       return viewer;
     };
 
-    createPreview(true);
+    createPreview();
 
-    setRenderControlsRef.current = (renderControls) => {
+    // re-create the preview with changed viewer options, keeping data, mode and page
+    updatePreviewRef.current = (options) => {
+      previewOptionsRef.current = { ...previewOptionsRef.current, ...options };
+
       const viewer = formViewerRef.current;
       const { schema, data, properties } = viewer._getState();
       const page = viewer.get('paging', false)?.getCurrentPage()?.id;
       viewer.destroy();
-      const preview = createPreview(renderControls, properties);
+      const preview = createPreview(properties);
       if (schema) {
         preview.importSchema(schema, data);
         // Restore the page without navigating or validating again.
@@ -314,9 +318,26 @@ export function PlaygroundRoot(config) {
               class="fjs-pgl-select"
               aria-label="Form controls"
               title="Form controls"
-              onChange={(event) => setRenderControlsRef.current(event.currentTarget.value === 'render')}>
+              onChange={(event) =>
+                updatePreviewRef.current({ formControls: { render: event.currentTarget.value === 'render' } })
+              }>
               <option value="render">Controls</option>
               <option value="hide">No controls</option>
+            </select>
+          </Section.HeaderItem>
+          <Section.HeaderItem>
+            <select
+              class="fjs-pgl-select"
+              aria-label="Page header"
+              title="Page header"
+              onChange={(event) => {
+                const { value } = event.currentTarget;
+
+                updatePreviewRef.current({ paging: value === 'none' ? {} : { header: value } });
+              }}>
+              <option value="none">No header</option>
+              <option value="progress">Progress</option>
+              <option value="steps">Steps</option>
             </select>
           </Section.HeaderItem>
           <div ref={viewerContainerRef} class="fjs-pgl-form-container"></div>

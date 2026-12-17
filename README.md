@@ -127,6 +127,8 @@ npm run start:multi-page
 
 The multi-page demo opens the playground with Person, Guardian and Summary pages:
 
+- Use the **Page header** selector in the preview to compare no header, progress,
+  and clickable steps.
 - Enter a name and age **8**, then _Next_: fill the required Guardian field before continuing to Summary and _Submit_.
 - Go _Back_ to Person and change age to **18**, then _Next_: Guardian is skipped and Summary becomes the second and last page.
 - In the editor, add **Form controls** below the last page to replace the built-in navigation. Add a button with action **Signal**, name it `saveDraft`, and try it in the preview without filling in the required fields.

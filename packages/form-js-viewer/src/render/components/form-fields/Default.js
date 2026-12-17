@@ -3,6 +3,7 @@ import { FormRenderContext } from '../../context';
 import { useService } from '../../hooks';
 import { FormField } from '../FormField';
 import { ChildrenRenderer } from './parts/ChildrenRenderer';
+import { PagingHeader } from './parts/PagingHeader';
 import { isFormControls } from '../../../features/form-controls/util';
 
 export function Default(props) {
@@ -32,6 +33,7 @@ function PagedChildrenRenderer(props) {
 
   const eventBus = useService('eventBus');
   const translate = useService('translate');
+  const pagingConfig = useService('config.paging', false);
   const config = useService('config.formControls', false);
   const form = useService('form');
 
@@ -50,6 +52,8 @@ function PagedChildrenRenderer(props) {
 
   const pageState = paging.getState();
   const { page: currentPage, pages, index, isFirst, isLast } = pageState;
+  const header = pagingConfig?.header;
+  const { properties } = form._getState();
 
   // move focus to and announce a new page, not on first render
   useLayoutEffect(() => {
@@ -113,6 +117,9 @@ function PagedChildrenRenderer(props) {
       <div class="fjs-sr-only" role="status" aria-live="polite">
         {announcement}
       </div>
+      {header && currentPage && (
+        <PagingHeader paging={paging} variant={header} disabled={properties.disabled && !properties.readOnly} />
+      )}
       {(footer ? field.components.slice(0, -1) : field.components).map((page) => (
         <div key={page.id} data-page-id={page.id} hidden={page !== currentPage}>
           <FormField {...restProps} disabled={disabled} readonly={readonly} field={page} pageState={pageState} />
