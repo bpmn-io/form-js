@@ -1905,6 +1905,36 @@ describe('Form', function () {
   });
 
   describe('#submit', function () {
+    it('should submit expression value computed from input committed on click', async function () {
+      // given
+      await bootstrapForm({
+        container,
+        debounce: 300,
+        schema: {
+          type: 'default',
+          components: [
+            { id: 'Field_age', type: 'number', key: 'age' },
+            { id: 'Field_isChild', type: 'expression', key: 'isChild', expression: '=age < 10' },
+            { id: 'Button_submit', type: 'button', action: 'submit', label: 'Submit' },
+          ],
+        },
+      });
+
+      const submitSpy = spy();
+
+      form.on('submit', submitSpy);
+
+      await userEvent.type(container.querySelector('input[id$="Field_age"]'), '5');
+
+      // when
+      // leaving the field commits its pending input
+      await userEvent.click(container.querySelector('button[type="submit"]'));
+
+      // then
+      expect(submitSpy).to.have.been.calledOnce;
+      expect(submitSpy.firstCall.args[0].data).to.include({ age: 5, isChild: true });
+    });
+
     it('should submit fields for which condition is met (form variable)', async function () {
       // given
       const initialData = {
