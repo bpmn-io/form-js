@@ -123,6 +123,12 @@ next.onclick = () => paging.next(); // validates the current page
 submit.onclick = () => form.submit();
 ```
 
+Optionally render a page header for multi-page forms, off by default:
+
+```javascript
+new Form({ container, paging: { renderHeader: 'progress' | 'steps' } });
+```
+
 ### Form actions
 
 The `formActions` service tells which actions, such as _Back_, _Next_ and _Submit_, a form offers and whether they are available. Let the form render them as buttons below its content:

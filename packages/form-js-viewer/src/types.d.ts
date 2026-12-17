@@ -67,6 +67,16 @@ export interface FormOptions {
   injector?: Injector;
   modules?: Module[];
   formActions?: { render?: boolean };
+  paging?: {
+    /**
+     * Page header rendered above the pages of a multi-page form, off by default.
+     *
+     * - `progress`: "Page 2 of 3 · Guardian"
+     * - `steps`: one button per included page; navigating forward validates
+     *   the current page only, navigating backward does not validate
+     */
+    renderHeader?: 'progress' | 'steps';
+  };
   properties?: FormProperties;
 }
 
