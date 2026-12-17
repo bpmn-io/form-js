@@ -31,6 +31,7 @@ export const iconsByType = (type) => {
     columns: ColumnsIcon,
     datetime: DatetimeIcon,
     group: GroupIcon,
+    page: FormIcon,
     iframe: IFrameIcon,
     image: ImageIcon,
     number: NumberIcon,

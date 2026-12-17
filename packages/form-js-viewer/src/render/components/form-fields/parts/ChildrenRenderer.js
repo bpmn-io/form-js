@@ -70,7 +70,7 @@ function RepeatChildrenRenderer(props) {
   );
 }
 
-function RowsRenderer(props) {
+export function RowsRenderer(props) {
   const { field, indexes } = props;
   const { id: parentId, verticalAlignment = 'start' } = field;
 

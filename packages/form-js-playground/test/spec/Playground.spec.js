@@ -14,6 +14,7 @@ import schema from './form.json';
 import otherSchema from './other-form.json';
 import rowsSchema from './rows-form.json';
 import customSchema from './custom.json';
+import pagingSchema from '../../../form-js-viewer/test/spec/features/paging/paging.json';
 
 import { CustomFormFieldsModule } from '../custom/viewer';
 import { CustomPropertiesProviderModule } from '../custom/editor';
@@ -38,7 +39,8 @@ insertCSS('custom.css', customStyles);
 const singleStartBasic = isSingleStart('basic');
 const singleStartRows = isSingleStart('rows');
 const singleStartCustom = isSingleStart('custom');
-const singleStart = singleStartBasic || singleStartRows || singleStartCustom;
+const singleStartMultiPage = isSingleStart('multi-page');
+const singleStart = singleStartBasic || singleStartRows || singleStartCustom || singleStartMultiPage;
 
 describe('playground', function () {
   const container = document.body;
@@ -129,6 +131,25 @@ describe('playground', function () {
 
     // then
     expect(playground).to.exist;
+  });
+
+  (singleStartMultiPage ? it.only : it)('should render multi-page demo', async function () {
+    // when
+    await act(() => {
+      playground = new Playground({
+        container,
+        schema: pagingSchema,
+      });
+    });
+
+    // then
+    expect(
+      playground
+        .getEditor()
+        .getSchema()
+        .components.map(({ label }) => label),
+    ).to.eql(['Person', 'Guardian', 'Summary']);
+    expect(playground.getForm().get('paging').getCurrentPage().id).to.eql('Page_person');
   });
 
   (singleStartRows ? it.only : it)('should render', async function () {
@@ -675,6 +696,55 @@ describe('playground', function () {
     });
   });
 
+  it('should navigate pages in preview', async function () {
+    // given
+    await act(() => {
+      playground = new Playground({ container, schema: pagingSchema, data: { name: 'Bob', age: 5 } });
+    });
+
+    // when
+    await act(() => domQuery('[aria-label="Form Preview"] .fjs-page-next', container).click());
+
+    // then
+    expect(playground.getForm().get('paging').getCurrentPage().id).to.eql('Page_guardian');
+  });
+
+  it('should navigate pages in read-only preview without validation', async function () {
+    // given
+    await act(() => {
+      playground = new Playground({ container, schema: pagingSchema, data: { name: 'Bob', age: 5 } });
+    });
+
+    const form = playground.getForm();
+
+    await act(() => form.get('paging').next());
+
+    // when
+    await act(() => changePreviewMode(container, 'readOnly'));
+
+    await act(() => domQuery('[aria-label="Form Preview"] .fjs-page-next', container).click());
+
+    // then
+    // page and data are kept, required guardian is not validated
+    expect(form.get('paging').getCurrentPage().id).to.eql('Page_summary');
+    expect(form._getState().data).to.include({ name: 'Bob', age: 5 });
+    expect(form._getState().errors).to.be.empty;
+  });
+
+  it('should disable preview', async function () {
+    // given
+    await act(() => {
+      playground = new Playground({ container, schema: pagingSchema, data: { name: 'Bob', age: 5 } });
+    });
+
+    // when
+    await act(() => changePreviewMode(container, 'disabled'));
+
+    // then
+    expect(playground.getForm()._getState().properties).to.include({ disabled: true, readOnly: false });
+    expect(domQuery('[aria-label="Form Preview"] .fjs-page-next', container).disabled).to.be.true;
+  });
+
   describe('event emitting', function () {
     it('should emit <formPlayground.rendered>', async function () {
       // given
@@ -953,4 +1023,13 @@ function getFieldInstance(form, key) {
     .get('formFieldInstanceRegistry')
     .getAll()
     .find((instance) => instance.id === formField.id);
+}
+
+// helpers //////////
+
+function changePreviewMode(container, mode) {
+  const select = domQuery('select[aria-label="Preview mode"]', container);
+
+  select.value = mode;
+  select.dispatchEvent(new Event('change', { bubbles: true }));
 }

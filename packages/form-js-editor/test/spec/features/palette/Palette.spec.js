@@ -334,6 +334,60 @@ describe('palette', function () {
       // then
       expect(spy).to.have.been.calledOnceWith({ type: 'textfield' }, schema, 1);
     });
+
+    it('should add entry to last page of multi-page form', async function () {
+      // given
+      const spy = sinon.spy();
+
+      const lastPage = { type: 'page', id: 'Page_2', components: [] };
+
+      const schema = {
+        components: [{ type: 'page', id: 'Page_1', components: [] }, lastPage],
+      };
+
+      const result = createPalette({
+        container,
+        services: {
+          modeling: { addFormField: spy },
+          formEditor: { _getState: () => ({ schema }) },
+        },
+      });
+
+      const entry = result.container.querySelector('[data-field-type="textfield"]');
+
+      // when
+      fireEvent.focus(entry);
+      fireEvent.keyDown(entry, { key: 'Enter', code: 'Enter' });
+
+      // then
+      expect(spy).to.have.been.calledOnceWith({ type: 'textfield' }, lastPage, 0);
+    });
+
+    it('should NOT add page to single-page form', async function () {
+      // given
+      const spy = sinon.spy();
+
+      const schema = {
+        components: [{ type: 'textfield', id: 'foo' }],
+      };
+
+      const result = createPalette({
+        container,
+        services: {
+          modeling: { addFormField: spy },
+          formEditor: { _getState: () => ({ schema }) },
+        },
+      });
+
+      const entry = result.container.querySelector('[data-field-type="page"]');
+
+      // when
+      fireEvent.focus(entry);
+      fireEvent.keyDown(entry, { key: 'Enter', code: 'Enter' });
+
+      // then
+      expect(spy).not.to.have.been.called;
+    });
   });
 
   describe('a11y', function () {

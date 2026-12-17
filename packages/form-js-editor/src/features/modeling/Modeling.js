@@ -5,6 +5,7 @@ import { RemoveFormFieldHandler } from './cmd/RemoveFormFieldHandler';
 import { UpdateIdClaimHandler } from './cmd/UpdateIdClaimHandler';
 import { UpdateKeyClaimHandler } from './cmd/UpdateKeyClaimHandler';
 import { UpdatePathClaimHandler } from './cmd/UpdatePathClaimHandler';
+import { UpdatePagingHandler } from './cmd/UpdatePagingHandler';
 
 import { isObject } from 'min-dash';
 
@@ -35,7 +36,17 @@ export class Modeling {
       'id.updateClaim': UpdateIdClaimHandler,
       'key.updateClaim': UpdateKeyClaimHandler,
       'path.updateClaim': UpdatePathClaimHandler,
+      'form.updatePaging': UpdatePagingHandler,
     };
+  }
+
+  /**
+   * Turn the form into a multi-page form or back into a single-page form.
+   *
+   * @param {boolean} paged
+   */
+  updatePaging(paged) {
+    this._commandStack.execute('form.updatePaging', { paged });
   }
 
   addFormField(attrs, targetFormField, targetIndex) {

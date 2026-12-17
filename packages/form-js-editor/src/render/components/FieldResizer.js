@@ -83,7 +83,7 @@ export function FieldResizer(props) {
     context.current.newColumns = null;
   };
 
-  if (field.type === 'default') {
+  if (field.type === 'default' || field.type === 'page') {
     return null;
   }
 

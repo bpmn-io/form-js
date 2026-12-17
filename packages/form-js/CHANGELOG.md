@@ -6,6 +6,9 @@ All notable changes to [form-js](https://github.com/bpmn-io/form-js) are documen
 
 _**Note:** Yet to be released changes appear here._
 
+* `FEAT`: support multi-page forms ([#1551](https://github.com/bpmn-io/form-js/issues/1551))
+* `DEPS`: bump schema version to `20`
+
 ## 2.3.0
 
 * `FEAT`: support `signal` buttons ([#1586](https://github.com/bpmn-io/form-js/pull/1586))

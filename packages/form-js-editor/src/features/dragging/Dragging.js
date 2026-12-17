@@ -3,7 +3,7 @@ import dragula from '@bpmn-io/draggle';
 import { isKey } from 'diagram-js/lib/features/keyboard/KeyboardUtil';
 
 import { set as setCursor } from '../../render/util/Cursor';
-import { getAncestryList } from '@bpmn-io/form-js-viewer';
+import { getAncestryList, isPagedForm } from '@bpmn-io/form-js-viewer';
 
 export const DRAG_CONTAINER_CLS = 'fjs-drag-container';
 export const DROP_CONTAINER_VERTICAL_CLS = 'fjs-drop-container-vertical';
@@ -75,6 +75,24 @@ export class Dragging {
     const formFieldNode = element.querySelector('.fjs-element');
     const targetRow = this._formLayouter.getRow(target.dataset.rowId);
 
+    // (0) check paging constraints
+    const type = formFieldNode
+      ? (this._formFieldRegistry.get(formFieldNode.dataset.id) || {}).type
+      : element.dataset.fieldType;
+
+    const targetParentNode = isRow(target) ? getFormParent(target) : target;
+
+    const pagingError = validatePaging(
+      this._formFieldRegistry.getForm(),
+      [type],
+      targetParentNode && this._formFieldRegistry.get(targetParentNode.dataset.id),
+      isRow(target),
+    );
+
+    if (pagingError) {
+      return pagingError;
+    }
+
     let columns;
     let formField;
     let targetParentId;
@@ -135,6 +153,30 @@ export class Dragging {
         }
       }
     }
+  }
+
+  /**
+   * @param { HTMLElement } element
+   * @param { HTMLElement } target
+   *
+   * @returns { string | undefined } error, if any
+   */
+  validateRowDrop(element, target) {
+    const rowNode = /** @type { HTMLElement | null } */ (element.querySelector('.fjs-layout-row'));
+    const row = rowNode && this._formLayouter.getRow(rowNode.dataset.rowId);
+
+    if (!row) {
+      return;
+    }
+
+    const types = row.components.map((id) => (this._formFieldRegistry.get(id) || {}).type);
+
+    return validatePaging(
+      this._formFieldRegistry.getForm(),
+      types,
+      this._formFieldRegistry.get(target.dataset.id),
+      false,
+    );
   }
 
   moveField(element, source, targetRow, targetFormField, targetIndex) {
@@ -270,7 +312,7 @@ export class Dragging {
 
         // allow dropping rows only between rows
         if (el.classList.contains(DRAG_ROW_MOVE_CLS)) {
-          return !target.classList.contains(DROP_CONTAINER_HORIZONTAL_CLS);
+          return !target.classList.contains(DROP_CONTAINER_HORIZONTAL_CLS) && !this.validateRowDrop(el, target);
         }
 
         // validate field drop
@@ -423,4 +465,30 @@ function setDropNotAllowed(node) {
 function unsetDropNotAllowed(node) {
   node.classList.remove(ERROR_DROP_CLS);
   setCursor('grabbing');
+}
+
+/**
+ * Validates that pages are only placed, each in its own row, at the root
+ * of a multi-page form, and that such a form contains nothing but pages at its root.
+ *
+ * @param { Object } form
+ * @param { Array<string> } types of the placed fields
+ * @param { Object } targetParent form field to place into
+ * @param { boolean } intoRow
+ *
+ * @returns { string | undefined } error, if any
+ */
+export function validatePaging(form, types, targetParent, intoRow) {
+  const isRoot = targetParent === form;
+  const isPaged = isPagedForm(form);
+
+  for (const type of types) {
+    if (type === 'page' && (!isRoot || !isPaged || intoRow)) {
+      return 'Pages can only be placed at the root of a multi-page form';
+    }
+
+    if (type !== 'page' && isRoot && isPaged) {
+      return 'Multi-page forms can only contain pages at the root';
+    }
+  }
 }
