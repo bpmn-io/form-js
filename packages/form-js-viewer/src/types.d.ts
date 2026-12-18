@@ -66,6 +66,7 @@ export interface FormOptions {
   container?: Element | null | string;
   injector?: Injector;
   modules?: Module[];
+  paging?: { header?: 'progress' | 'steps' };
   formControls?: { render?: boolean };
   properties?: FormProperties;
 }

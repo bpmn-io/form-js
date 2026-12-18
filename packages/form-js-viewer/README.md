@@ -136,6 +136,18 @@ paging.goTo('Page_summary');
 form.on('paging.changed', ({ page, index, isLast }) => { ... });
 ```
 
+Optionally render a page header for multi-page forms:
+
+```javascript
+new Form({ container, paging: { header: 'progress' } }); // "Page 2 of 3 · Guardian"
+new Form({ container, paging: { header: 'steps' } }); // one clickable step per included page
+```
+
+The header is off by default and ignored for single-page forms. Step navigation
+uses `paging.goTo`, so forward navigation validates only the current page;
+backward navigation does not validate. Hosts rendering their own chrome can use
+the `paging` API instead.
+
 ### Form controls
 
 Add **Form controls** from the editor palette to author an action bar on a single-page or multi-page form. A form may contain at most one `formcontrols` container, as its last root component. The viewer renders its buttons together after the form content. New controls start with Submit on single-page forms and Previous, Next and Submit on multi-page forms. Remove all buttons to leave no actions in the bar; remove the container to restore the default page navigation.
