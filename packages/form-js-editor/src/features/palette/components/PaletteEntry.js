@@ -1,4 +1,7 @@
+import { isPagedForm } from '@bpmn-io/form-js-viewer';
+
 import { useService } from '../../../render/hooks';
+import { validatePaging } from '../../dragging/Dragging';
 
 export function PaletteEntry(props) {
   const { type, label, icon, iconUrl, getPaletteIcon } = props;
@@ -15,8 +18,14 @@ export function PaletteEntry(props) {
 
       const { schema } = formEditor._getState();
 
-      // add new form field to last position
-      modeling.addFormField({ type }, schema, schema.components.length);
+      // add new form field to last position, in multi-page forms to the last page
+      const target = isPagedForm(schema) && type !== 'page' ? schema.components[schema.components.length - 1] : schema;
+
+      if (validatePaging(schema, [type], target, false)) {
+        return;
+      }
+
+      modeling.addFormField({ type }, target, target.components.length);
     }
   };
 

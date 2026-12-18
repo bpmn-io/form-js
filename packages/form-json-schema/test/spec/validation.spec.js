@@ -56,6 +56,14 @@ describe('validation', function () {
 
   testForm('groups');
 
+  testForm('pages');
+
+  testForm('page-mixed-not-allowed');
+
+  testForm('page-nested-not-allowed');
+
+  testForm('page-path-not-allowed');
+
   testForm('schemaVersion-not-supported');
 
   testForm('expression-properties');

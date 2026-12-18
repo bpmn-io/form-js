@@ -104,6 +104,40 @@ const form = new Form({
 
 Check out [a full example](https://github.com/bpmn-io/form-js-examples).
 
+### Multi-page forms
+
+A form becomes multi-page if its root components are `page`s. A page behaves like a group without a data path and is shown one at a time. Its label names the page for assistive technology:
+
+```json
+{
+  "type": "default",
+  "components": [
+    { "type": "page", "label": "Person", "components": [ ... ] },
+    { "type": "page", "label": "Guardian", "conditional": { "hide": "=age >= 10" }, "components": [ ... ] },
+    { "type": "page", "label": "Summary", "components": [ ... ] }
+  ]
+}
+```
+
+Pages hidden by a condition are excluded: they are skipped and contribute no values, files or errors. Included pages stay mounted while off-screen, so their data, defaults and validation apply as in a single-page form. If conditions exclude the current page, the form moves on to the next included page. If they exclude all pages, the form shows neither a page nor navigation.
+
+Below the current page, the form renders _Back_ (no validation) and _Next_ (validates the current page). On the last included page, _Next_ becomes _Submit_, which validates the whole form and, on errors, reveals the first page with an error. Pressing <kbd>Enter</kbd> in a field moves to the next page. A read-only form navigates without validation.
+
+To navigate from your application instead, turn off the built-in navigation and use the `paging` service:
+
+```javascript
+const form = new Form({ container, paging: { navigation: false } });
+
+const paging = form.get('paging');
+
+paging.getState(); // { page, pages, index, isFirst, isLast }
+paging.next(); // => true, if navigated
+paging.previous();
+paging.goTo('Page_summary');
+
+form.on('paging.changed', ({ page, index, isLast }) => { ... });
+```
+
 ## Styling
 
 For proper styling include the `form-js.css` stylesheet and font used:

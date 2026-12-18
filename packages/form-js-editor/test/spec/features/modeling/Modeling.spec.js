@@ -883,4 +883,94 @@ describe('features/modeling', function () {
       expect(pathRegistry.canClaimPath([formField.key])).to.be.true;
     }));
   });
+
+  describe('#updatePaging', function () {
+    let form, componentIds;
+
+    beforeEach(inject(function (formFieldRegistry) {
+      form = formFieldRegistry.getForm();
+      componentIds = form.components.map(({ id }) => id);
+    }));
+
+    describe('enable', function () {
+      it('<do>', inject(function (modeling) {
+        // when
+        modeling.updatePaging(true);
+
+        // then
+        expect(form.components).to.have.length(1);
+
+        const [page] = form.components;
+
+        expect(page.type).to.eql('page');
+        expect(page.components.map(({ id }) => id)).to.eql(componentIds);
+      }));
+
+      it('<undo>', inject(function (modeling, commandStack) {
+        // given
+        modeling.updatePaging(true);
+
+        // when
+        commandStack.undo();
+
+        // then
+        expect(form.components.map(({ id }) => id)).to.eql(componentIds);
+      }));
+
+      it('<redo>', inject(function (modeling, commandStack) {
+        // given
+        modeling.updatePaging(true);
+
+        commandStack.undo();
+
+        // when
+        commandStack.redo();
+
+        // then
+        expect(form.components).to.have.length(1);
+        expect(form.components[0].components.map(({ id }) => id)).to.eql(componentIds);
+      }));
+    });
+
+    describe('disable', function () {
+      beforeEach(inject(function (modeling) {
+        modeling.updatePaging(true);
+
+        // move last field to a second page
+        const page = modeling.addFormField({ type: 'page' }, form, 1);
+        const [firstPage] = form.components;
+        const lastIndex = firstPage.components.length - 1;
+
+        modeling.moveFormField(firstPage.components[lastIndex], firstPage, page, lastIndex, 0);
+      }));
+
+      it('<do>', inject(function (modeling, formFieldRegistry) {
+        // when
+        modeling.updatePaging(false);
+
+        // then
+        expect(form.components.map(({ id }) => id)).to.eql(componentIds);
+        expect(form.components.every(({ type }) => type !== 'page')).to.be.true;
+        expect(formFieldRegistry.getAll().filter(({ type }) => type === 'page')).to.be.empty;
+      }));
+
+      it('<undo>', inject(function (modeling, commandStack) {
+        // when
+        modeling.updatePaging(false);
+
+        commandStack.undo();
+
+        // then
+        expect(form.components.map(({ type }) => type)).to.eql(['page', 'page']);
+      }));
+    });
+
+    it('should do nothing if unchanged', inject(function (modeling) {
+      // when
+      modeling.updatePaging(false);
+
+      // then
+      expect(form.components.map(({ id }) => id)).to.eql(componentIds);
+    }));
+  });
 });

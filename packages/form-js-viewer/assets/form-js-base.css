@@ -144,6 +144,15 @@
   display: none;
 }
 
+.fjs-container .fjs-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .fjs-container img {
   max-width: 100%;
 }
@@ -239,6 +248,12 @@
     flex: 0 0 100%;
     max-inline-size: 100%;
   }
+}
+
+/* sized to its content, e.g. a button in a row of buttons */
+.fjs-container .fjs-layout-column-auto {
+  flex: 0 0 auto;
+  inline-size: auto;
 }
 
 /**
@@ -713,13 +728,14 @@
 }
 
 .fjs-container .fjs-button[type='submit'],
-.fjs-container .fjs-button[type='button'] {
+.fjs-container .fjs-button[type='button']:not(.fjs-button-secondary) {
   color: var(--color-text-on-primary);
   background-color: var(--color-accent);
   border-color: var(--color-accent);
 }
 
-.fjs-container .fjs-button[type='reset'] {
+.fjs-container .fjs-button[type='reset'],
+.fjs-container .fjs-button-secondary {
   color: var(--color-text);
   background-color: transparent;
   border-color: var(--color-borders);
@@ -734,7 +750,7 @@
 }
 
 .fjs-container .fjs-button[type='submit'],
-.fjs-container .fjs-button[type='button'] {
+.fjs-container .fjs-button[type='button']:not(.fjs-button-secondary) {
   font-weight: 600;
 }
 
@@ -764,7 +780,7 @@
 }
 
 .fjs-container .fjs-button[type='submit']:focus,
-.fjs-container .fjs-button[type='button']:focus {
+.fjs-container .fjs-button[type='button']:not(.fjs-button-secondary):focus {
   border-color: var(--color-accent);
 }
 

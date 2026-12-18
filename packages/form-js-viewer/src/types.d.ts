@@ -53,6 +53,7 @@ export interface FormOptions {
   container?: Element | null | string;
   injector?: Injector;
   modules?: Module[];
+  paging?: { navigation?: boolean };
   properties?: FormProperties;
 }
 

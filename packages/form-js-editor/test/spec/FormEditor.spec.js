@@ -81,6 +81,27 @@ describe('FormEditor', function () {
     expect(formEditor.get('formFieldRegistry').getAll()).to.have.length(8);
   });
 
+  describe('pages', function () {
+    const pagedSchema = {
+      type: 'default',
+      components: [
+        { id: 'Page_1', type: 'page', label: 'Person', components: [] },
+        { id: 'Page_2', type: 'page', components: [] },
+      ],
+    };
+
+    const getPageLabels = () =>
+      [...container.querySelectorAll('.fjs-form-field-page > label')].map(({ textContent }) => textContent.trim());
+
+    it('should show page position and label', async function () {
+      // when
+      await bootstrapFormEditor({ container, schema: pagedSchema });
+
+      // then
+      expect(getPageLabels()).to.eql(['Page 1 · Person', 'Page 2']);
+    });
+  });
+
   it('should render compact', async function () {
     // when
     await bootstrapFormEditor({

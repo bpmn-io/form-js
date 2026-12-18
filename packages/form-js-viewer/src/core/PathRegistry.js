@@ -164,7 +164,8 @@ export class PathRegistry {
     if (formFieldConfig.keyed) {
       const callResult = fn({ field, isClosed: true, isRepeatable: false, context });
       return result && callResult;
-    } else if (formFieldConfig.pathed) {
+    } else if (formFieldConfig.pathed || (field._parent && Array.isArray(field.components))) {
+      // nested containers without a path (e.g. pages) are visited like groups without a path
       const callResult = fn({ field, isClosed: false, isRepeatable: formFieldConfig.repeatable, context });
       result = result && callResult;
     }
