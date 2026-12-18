@@ -153,6 +153,15 @@
   white-space: nowrap;
 }
 
+/* groups the form controls' buttons; they lay out in the surrounding row */
+.fjs-container .fjs-form-actions {
+  display: contents;
+}
+
+.fjs-container .fjs-form-actions[hidden] {
+  display: none;
+}
+
 .fjs-container img {
   max-width: 100%;
 }
@@ -254,6 +263,7 @@
 .fjs-container .fjs-layout-column-auto {
   flex: 0 0 auto;
   inline-size: auto;
+  max-inline-size: 100%;
 }
 
 /**
@@ -727,7 +737,7 @@
   accent-color: var(--color-accent);
 }
 
-.fjs-container .fjs-button[type='submit'],
+.fjs-container .fjs-button[type='submit']:not(.fjs-button-secondary),
 .fjs-container .fjs-button[type='button']:not(.fjs-button-secondary) {
   color: var(--color-text-on-primary);
   background-color: var(--color-accent);
@@ -749,7 +759,7 @@
   border-radius: var(--button-border-radius);
 }
 
-.fjs-container .fjs-button[type='submit'],
+.fjs-container .fjs-button[type='submit']:not(.fjs-button-secondary),
 .fjs-container .fjs-button[type='button']:not(.fjs-button-secondary) {
   font-weight: 600;
 }
@@ -779,7 +789,7 @@
   outline: none;
 }
 
-.fjs-container .fjs-button[type='submit']:focus,
+.fjs-container .fjs-button[type='submit']:not(.fjs-button-secondary):focus,
 .fjs-container .fjs-button[type='button']:not(.fjs-button-secondary):focus {
   border-color: var(--color-accent);
 }

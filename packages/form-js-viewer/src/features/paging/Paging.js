@@ -7,14 +7,9 @@ import { isPagedForm } from './util';
  *
  * Off-screen pages stay mounted, so their data, defaults and validation apply
  * as in a single-page form. Pages hidden via `conditional.hide` are excluded.
- *
- * Set `paging: { navigation: false }` to hide the built-in navigation
- * and navigate from the host application instead.
  */
 export class Paging {
-  constructor(config = {}, form, formFieldRegistry, formFieldInstanceRegistry, conditionChecker, eventBus) {
-    this._navigation = config.navigation !== false;
-
+  constructor(form, formFieldRegistry, formFieldInstanceRegistry, conditionChecker, eventBus) {
     this._form = form;
     this._formFieldRegistry = formFieldRegistry;
     this._formFieldInstanceRegistry = formFieldInstanceRegistry;
@@ -44,13 +39,6 @@ export class Paging {
   }
 
   /**
-   * @returns {boolean} whether the form renders its own page navigation
-   */
-  hasNavigation() {
-    return this._navigation;
-  }
-
-  /**
    * @returns {Array<Object>} pages currently included, in order
    */
   getPages() {
@@ -64,6 +52,10 @@ export class Paging {
     const context = buildExpressionContext({ this: filteredData, data: filteredData, i: [], parent: null });
 
     return this._formFieldRegistry.getForm().components.filter((page) => {
+      if (page.type !== 'page') {
+        return false;
+      }
+
       const hide = page.conditional && page.conditional.hide;
 
       return !hide || this._conditionChecker.check(hide, context) !== true;
@@ -137,6 +129,12 @@ export class Paging {
    * @returns {boolean} whether navigation happened
    */
   goTo(id) {
+    const { disabled, readOnly } = this._form._getState().properties;
+
+    if (disabled && !readOnly) {
+      return false;
+    }
+
     const { pages, page: current, index } = this.getState();
     const targetIndex = pages.findIndex((page) => page.id === id);
 
@@ -144,7 +142,7 @@ export class Paging {
       return false;
     }
 
-    if (targetIndex > index && !this._form._getState().properties.readOnly && !this._validatePage(current)) {
+    if (targetIndex > index && !readOnly && !this._validatePage(current)) {
       return false;
     }
 
@@ -211,11 +209,4 @@ export class Paging {
   }
 }
 
-Paging.$inject = [
-  'config.paging',
-  'form',
-  'formFieldRegistry',
-  'formFieldInstanceRegistry',
-  'conditionChecker',
-  'eventBus',
-];
+Paging.$inject = ['form', 'formFieldRegistry', 'formFieldInstanceRegistry', 'conditionChecker', 'eventBus'];

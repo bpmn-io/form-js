@@ -15,10 +15,10 @@ export const form = {
 export const errors = [
   {
     instancePath: '/components/1/type',
-    schemaPath: '#/properties/components/allOf/1/then/items/properties/type/const',
-    keyword: 'const',
-    params: { allowedValue: 'page' },
-    message: 'must be equal to constant',
+    schemaPath: '#/properties/components/allOf/1/then/items/properties/type/enum',
+    keyword: 'enum',
+    params: { allowedValues: ['page', 'formcontrols'] },
+    message: 'must be equal to one of the allowed values',
   },
   {
     instancePath: '/components',

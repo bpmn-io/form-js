@@ -3,7 +3,8 @@ import dragula from '@bpmn-io/draggle';
 import { isKey } from 'diagram-js/lib/features/keyboard/KeyboardUtil';
 
 import { set as setCursor } from '../../render/util/Cursor';
-import { getAncestryList, isPagedForm } from '@bpmn-io/form-js-viewer';
+import { getAncestryList } from '@bpmn-io/form-js-viewer';
+import { validatePaging } from '../modeling/validatePaging';
 
 export const DRAG_CONTAINER_CLS = 'fjs-drag-container';
 export const DROP_CONTAINER_VERTICAL_CLS = 'fjs-drop-container-vertical';
@@ -71,112 +72,67 @@ export class Dragging {
     return targetFormField.components.length;
   }
 
-  validateDrop(element, target) {
+  validateDrop(element, target, sibling) {
     const formFieldNode = element.querySelector('.fjs-element');
+    const intoRow = isRow(target);
     const targetRow = this._formLayouter.getRow(target.dataset.rowId);
+    const formField = formFieldNode && this._formFieldRegistry.get(formFieldNode.dataset.id);
+    const sourceRow =
+      isDragRow(element) && this._formLayouter.getRow(element.querySelector('.fjs-layout-row').dataset.rowId);
+    const types = sourceRow
+      ? sourceRow.components.map((id) => this._formFieldRegistry.get(id)?.type)
+      : [formField?.type || element.dataset.fieldType];
+    const targetParentId = (intoRow ? getFormParent(target) : target)?.dataset.id;
+    const targetParent = targetParentId && this._formFieldRegistry.get(targetParentId);
 
-    // (0) check paging constraints
-    const type = formFieldNode
-      ? (this._formFieldRegistry.get(formFieldNode.dataset.id) || {}).type
-      : element.dataset.fieldType;
+    if (sourceRow && intoRow) {
+      return 'Rows can only be placed between rows';
+    }
 
-    const targetParentNode = isRow(target) ? getFormParent(target) : target;
+    const pagingError = validatePaging(this._formFieldRegistry.getForm(), types, targetParent, intoRow, false, {
+      row: targetRow,
+      before: !!sibling,
+      moving: !!(sourceRow || formField),
+    });
 
-    const pagingError = validatePaging(
-      this._formFieldRegistry.getForm(),
-      [type],
-      targetParentNode && this._formFieldRegistry.get(targetParentNode.dataset.id),
-      isRow(target),
-    );
-
-    if (pagingError) {
+    if (pagingError || !formFieldNode || sourceRow) {
       return pagingError;
     }
 
-    let columns;
-    let formField;
-    let targetParentId;
-
-    if (formFieldNode) {
-      formField = this._formFieldRegistry.get(formFieldNode.dataset.id);
-
-      if (!formField) {
-        return 'No associated form field in the registry';
-      }
-
-      columns = (formField.layout || {}).columns;
-
-      // (1) check for row constraints
-      if (isRow(target)) {
-        targetParentId = getFormParent(target).dataset.id;
-        const rowError = this._formLayoutValidator.validateField(formField, columns, targetRow);
-        if (rowError) {
-          return rowError;
-        }
-      } else {
-        targetParentId = target.dataset.id;
-      }
-
-      // (2) check target is a valid parent
-      if (!targetParentId) {
-        return 'Drop is not a valid target';
-      }
-
-      // (3) check  for path collisions
-      const targetParentFormField = this._formFieldRegistry.get(targetParentId);
-      const currentParentFormField = this._formFieldRegistry.get(formField._parent);
-
-      if (targetParentFormField !== currentParentFormField) {
-        const targetParentPath = this._pathRegistry.getValuePath(targetParentFormField);
-        const currentParentPath = this._pathRegistry.getValuePath(currentParentFormField);
-
-        if (targetParentPath.join('.') !== currentParentPath.join('.')) {
-          const isDropAllowedByPathRegistry = this._pathRegistry.executeRecursivelyOnFields(
-            formField,
-            ({ field, isClosed, isRepeatable }) => {
-              const options = {
-                cutoffNode: currentParentFormField.id,
-              };
-
-              const fieldPath = this._pathRegistry.getValuePath(field, options);
-              return this._pathRegistry.canClaimPath([...targetParentPath, ...fieldPath], {
-                isClosed,
-                isRepeatable,
-                knownAncestorIds: getAncestryList(targetParentId, this._formFieldRegistry),
-              });
-            },
-          );
-
-          if (!isDropAllowedByPathRegistry) {
-            return 'Drop not allowed by path registry';
-          }
-        }
-      }
+    if (!formField || !targetParent) {
+      return 'Drop has no registered source field or target parent';
     }
-  }
 
-  /**
-   * @param { HTMLElement } element
-   * @param { HTMLElement } target
-   *
-   * @returns { string | undefined } error, if any
-   */
-  validateRowDrop(element, target) {
-    const rowNode = /** @type { HTMLElement | null } */ (element.querySelector('.fjs-layout-row'));
-    const row = rowNode && this._formLayouter.getRow(rowNode.dataset.rowId);
+    const rowError =
+      intoRow && this._formLayoutValidator.validateField(formField, formField.layout?.columns, targetRow);
+    if (rowError) {
+      return rowError;
+    }
 
-    if (!row) {
+    const currentParent = this._formFieldRegistry.get(formField._parent);
+    const targetPath = this._pathRegistry.getValuePath(targetParent);
+    if (
+      targetParent === currentParent ||
+      targetPath.join('.') === this._pathRegistry.getValuePath(currentParent).join('.')
+    ) {
       return;
     }
 
-    const types = row.components.map((id) => (this._formFieldRegistry.get(id) || {}).type);
-
-    return validatePaging(
-      this._formFieldRegistry.getForm(),
-      types,
-      this._formFieldRegistry.get(target.dataset.id),
-      false,
+    const isDropAllowed = this._pathRegistry.executeRecursivelyOnFields(
+      formField,
+      ({ field, isClosed, isRepeatable }) => {
+        const fieldPath = this._pathRegistry.getValuePath(field, { cutoffNode: currentParent.id });
+        return this._pathRegistry.canClaimPath([...targetPath, ...fieldPath], {
+          isClosed,
+          isRepeatable,
+          knownAncestorIds: getAncestryList(targetParentId, this._formFieldRegistry),
+        });
+      },
     );
+
+    if (!isDropAllowed) {
+      return 'Drop not allowed by path registry';
+    }
   }
 
   moveField(element, source, targetRow, targetFormField, targetIndex) {
@@ -222,6 +178,7 @@ export class Dragging {
 
   handleRowDrop(el, target, source, sibling) {
     const targetFormField = this._formFieldRegistry.get(target.dataset.id);
+    const sourceFormField = this._formFieldRegistry.get(getFormParent(source).dataset.id);
     const rowNode = el.querySelector('.fjs-layout-row');
     const row = this._formLayouter.getRow(rowNode.dataset.rowId);
 
@@ -229,17 +186,8 @@ export class Dragging {
     row.components.forEach((id, index) => {
       const formField = this._formFieldRegistry.get(id);
 
-      const sourceParent = getFormParent(source);
-      const sourceFormField = this._formFieldRegistry.get(sourceParent.dataset.id);
-
-      const siblingRowNode = sibling && sibling.querySelector('.fjs-layout-row');
-      const siblingRow = siblingRowNode && this._formLayouter.getRow(siblingRowNode.dataset.rowId);
-      const siblingFormField = sibling && this._formFieldRegistry.get(siblingRow.components[0]);
-
       const sourceIndex = getFormFieldIndex(sourceFormField, formField);
-      const targetIndex =
-        (siblingRowNode ? getFormFieldIndex(targetFormField, siblingFormField) : targetFormField.components.length) +
-        index;
+      const targetIndex = this.getTargetIndex(null, targetFormField, sibling) + index;
 
       this._modeling.moveFormField(formField, sourceFormField, targetFormField, sourceIndex, targetIndex, row, row);
     });
@@ -260,7 +208,7 @@ export class Dragging {
     drake.cancel(true);
 
     // (2.3) reject invalid drops — no schema change
-    const validationError = this.validateDrop(el, target);
+    const validationError = this.validateDrop(el, target, sibling);
 
     if (validationError) {
       return;
@@ -307,23 +255,17 @@ export class Dragging {
         return el.classList.contains(DRAG_COPY_CLS);
       },
 
-      accepts: (el, target) => {
+      accepts: (el, target, source, sibling) => {
         unsetDropNotAllowed(target);
 
-        // allow dropping rows only between rows
-        if (el.classList.contains(DRAG_ROW_MOVE_CLS)) {
-          return !target.classList.contains(DROP_CONTAINER_HORIZONTAL_CLS) && !this.validateRowDrop(el, target);
-        }
-
-        // validate field drop
-        const validationError = this.validateDrop(el, target);
+        const validationError = this.validateDrop(el, target, sibling);
 
         if (validationError) {
           // set error feedback to row
           setDropNotAllowed(target);
         }
 
-        return !target.classList.contains(DRAG_NO_DROP_CLS);
+        return !(isDragRow(el) && isRow(target)) && !target.classList.contains(DRAG_NO_DROP_CLS);
       },
 
       transformOffset: (offset, event, element) => {
@@ -393,6 +335,10 @@ export class Dragging {
 
       // (1) handle row drop
       if (isDragRow(el)) {
+        if (this.validateDrop(el, target, sibling)) {
+          dragulaInstance.cancel(true);
+          return;
+        }
         this.handleRowDrop(el, target, source, sibling);
       } else {
         // (2) handle form field drop
@@ -465,30 +411,4 @@ function setDropNotAllowed(node) {
 function unsetDropNotAllowed(node) {
   node.classList.remove(ERROR_DROP_CLS);
   setCursor('grabbing');
-}
-
-/**
- * Validates that pages are only placed, each in its own row, at the root
- * of a multi-page form, and that such a form contains nothing but pages at its root.
- *
- * @param { Object } form
- * @param { Array<string> } types of the placed fields
- * @param { Object } targetParent form field to place into
- * @param { boolean } intoRow
- *
- * @returns { string | undefined } error, if any
- */
-export function validatePaging(form, types, targetParent, intoRow) {
-  const isRoot = targetParent === form;
-  const isPaged = isPagedForm(form);
-
-  for (const type of types) {
-    if (type === 'page' && (!isRoot || !isPaged || intoRow)) {
-      return 'Pages can only be placed at the root of a multi-page form';
-    }
-
-    if (type !== 'page' && isRoot && isPaged) {
-      return 'Multi-page forms can only contain pages at the root';
-    }
-  }
 }

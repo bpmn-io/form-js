@@ -49,7 +49,7 @@
     "components": {
       "type": "array",
       "$id": "#/components",
-      "description": "List of form fields.",
+      "description": "List of form fields. Form controls may appear at most once, as the last root component.",
       "items": {
         "type": "object",
         "$ref": "src/defs/component.json",
@@ -60,7 +60,7 @@
           "$ref": "src/defs/examples/components.json"
         },
         {
-          "description": "If any root component is a page, all root components must be pages.",
+          "description": "A multi-page form contains only pages and an optional form controls container at the root.",
           "if": {
             "contains": {
               "properties": {
@@ -75,7 +75,7 @@
             "items": {
               "properties": {
                 "type": {
-                  "const": "page"
+                  "enum": ["page", "formcontrols"]
                 }
               },
               "required": ["type"]

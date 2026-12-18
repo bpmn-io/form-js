@@ -11,6 +11,7 @@ import {
   PagingModule,
 } from './features';
 
+import { FormControls } from './features/form-controls/FormControls';
 import { CoreModule } from './core';
 
 import { clone, createFormContainer, createInjector, pruneAt } from './util';
@@ -204,12 +205,12 @@ export class Form {
     const { signal } = formField;
 
     if (!signal || !signal.name) {
-      return;
+      return false;
     }
 
     // global readonly takes precedence over disabled, as it does for rendering
     if (properties.disabled && !properties.readOnly) {
-      return;
+      return false;
     }
 
     if (signal.validate && !properties.readOnly) {
@@ -220,7 +221,7 @@ export class Form {
 
         paging && paging.revealErrors(errors);
 
-        return;
+        return false;
       }
     }
 
@@ -232,6 +233,8 @@ export class Form {
     };
 
     this._emit('signal', event);
+
+    return true;
   }
 
   /**
@@ -450,6 +453,7 @@ export class Form {
       ViewerCommandsModule,
       RepeatRenderModule,
       PagingModule,
+      { formControls: ['type', FormControls] },
     ];
   }
 
@@ -457,6 +461,10 @@ export class Form {
    * @internal
    */
   _onEvent(type, priority, handler) {
+    if (type === 'formControls.changed') {
+      this.get('formControls', false);
+    }
+
     this.get('eventBus').on(type, priority, handler);
   }
 

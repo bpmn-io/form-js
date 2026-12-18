@@ -52,6 +52,14 @@ function Action(props) {
       value: 'reset',
     },
     {
+      label: translate('Previous'),
+      value: 'previous',
+    },
+    {
+      label: translate('Next'),
+      value: 'next',
+    },
+    {
       label: translate('Signal'),
       value: 'signal',
     },

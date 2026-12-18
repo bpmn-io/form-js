@@ -106,7 +106,7 @@ Check out [a full example](https://github.com/bpmn-io/form-js-examples).
 
 ### Multi-page forms
 
-A form becomes multi-page if its root components are `page`s. A page behaves like a group without a data path and is shown one at a time. Its label names the page for assistive technology:
+A form becomes multi-page if it contains `page`s at the root, alongside an optional form controls container. A page behaves like a group without a data path and is shown one at a time. Its label names the page for assistive technology:
 
 ```json
 {
@@ -123,11 +123,9 @@ Pages hidden by a condition are excluded: they are skipped and contribute no val
 
 Below the current page, the form renders _Back_ (no validation) and _Next_ (validates the current page). On the last included page, _Next_ becomes _Submit_, which validates the whole form and, on errors, reveals the first page with an error. Pressing <kbd>Enter</kbd> in a field moves to the next page. A read-only form navigates without validation.
 
-To navigate from your application instead, turn off the built-in navigation and use the `paging` service:
+Use the `paging` service to inspect or navigate the pages directly:
 
 ```javascript
-const form = new Form({ container, paging: { navigation: false } });
-
 const paging = form.get('paging');
 
 paging.getState(); // { page, pages, index, isFirst, isLast }
@@ -137,6 +135,28 @@ paging.goTo('Page_summary');
 
 form.on('paging.changed', ({ page, index, isLast }) => { ... });
 ```
+
+### Form controls
+
+Add **Form controls** from the editor palette to author an action bar on a single-page or multi-page form. A form may contain at most one `formcontrols` container, as its last root component. The viewer renders its buttons together after the form content. New controls start with Submit on single-page forms and Previous, Next and Submit on multi-page forms. Remove all buttons to leave no actions in the bar; remove the container to restore the default page navigation.
+
+Button actions are `previous`, `next`, `submit`, `reset` and `signal`. Previous and Next appear only when their destination exists. Submit appears on the final included page and is disabled in read-only mode. Use a signal such as `{ name: 'saveDraft', validate: false }` for Save draft and read the payload from `form.on('signal', ({ name, data, path }) => ...)`.
+
+To render the action bar in your application instead, pass `formControls: { render: false }` to the viewer. This hides the authored or default bar, not inline buttons:
+
+```javascript
+const form = new Form({ container, formControls: { render: false } });
+const controls = form.get('formControls');
+
+form.on('formControls.changed', ({ controls }) => renderActions(controls));
+await form.importSchema(schema, data);
+renderActions(controls.getAll());
+
+// In the host button's click handler:
+controls.invoke(actionId);
+```
+
+Each action has `{ id, label, role, placement, available, signal? }`. `placement` is `footer` for action-bar buttons, regardless of where the bar is placed, or `inline` for other buttons. `available` means the action can be attempted now; validation can still prevent it. `invoke` returns `false` for unavailable or stale actions or failed validation. Repeated inline buttons have IDs for the current instances only.
 
 ## Styling
 

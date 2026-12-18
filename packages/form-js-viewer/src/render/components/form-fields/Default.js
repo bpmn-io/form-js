@@ -3,16 +3,20 @@ import { FormRenderContext } from '../../context';
 import { useService } from '../../hooks';
 import { FormField } from '../FormField';
 import { ChildrenRenderer } from './parts/ChildrenRenderer';
+import { isFormControls } from '../../../features/form-controls/util';
 
 export function Default(props) {
   const { Empty } = useContext(FormRenderContext);
 
   const paging = useService('paging', false);
 
+  const last = props.field.components.at(-1);
+  const footer = last && isFormControls(last) ? last : null;
+
   const fullProps = { ...props, Empty };
 
   if (paging && paging.isPaged()) {
-    return <PagedChildrenRenderer {...fullProps} paging={paging} />;
+    return <PagedChildrenRenderer {...fullProps} paging={paging} footer={footer} />;
   }
 
   return <ChildrenRenderer {...fullProps} />;
@@ -24,10 +28,12 @@ const NON_SUBMITTING_INPUT_TYPES = ['button', 'submit', 'reset', 'file'];
  * Renders all pages, showing only the current one, plus page navigation.
  */
 function PagedChildrenRenderer(props) {
-  const { field, paging, disabled, readonly, ...restProps } = props;
+  const { field, paging, footer, disabled, readonly, ...restProps } = props;
 
   const eventBus = useService('eventBus');
   const translate = useService('translate');
+  const config = useService('config.formControls', false);
+  const form = useService('form');
 
   const [, forceUpdate] = useReducer((count) => count + 1, 0);
   const [announcement, setAnnouncement] = useState('');
@@ -42,7 +48,8 @@ function PagedChildrenRenderer(props) {
     return () => eventBus.off(['paging.changed', 'changed'], forceUpdate);
   }, [eventBus]);
 
-  const { page: currentPage, pages, index, isFirst, isLast } = paging.getState();
+  const pageState = paging.getState();
+  const { page: currentPage, pages, index, isFirst, isLast } = pageState;
 
   // move focus to and announce a new page, not on first render
   useLayoutEffect(() => {
@@ -82,7 +89,23 @@ function PagedChildrenRenderer(props) {
     // prevent implicit submission of the whole form
     event.preventDefault();
 
-    paging.next();
+    if (config?.render === false) {
+      return;
+    }
+
+    if (!footer) {
+      paging.next();
+      return;
+    }
+
+    const controls = form.get('formControls');
+    const next = controls
+      .getAll()
+      .find((action) => action.placement === 'footer' && action.role === 'next' && action.available);
+
+    if (next) {
+      controls.invoke(next.id);
+    }
   };
 
   return (
@@ -90,12 +113,17 @@ function PagedChildrenRenderer(props) {
       <div class="fjs-sr-only" role="status" aria-live="polite">
         {announcement}
       </div>
-      {field.components.map((page) => (
+      {(footer ? field.components.slice(0, -1) : field.components).map((page) => (
         <div key={page.id} data-page-id={page.id} hidden={page !== currentPage}>
-          <FormField {...restProps} disabled={disabled} readonly={readonly} field={page} />
+          <FormField {...restProps} disabled={disabled} readonly={readonly} field={page} pageState={pageState} />
         </div>
       ))}
-      {currentPage && paging.hasNavigation() && (
+      {footer && (
+        <div class="fjs-layout-row">
+          <FormField {...restProps} field={footer} pageState={pageState} />
+        </div>
+      )}
+      {currentPage && !footer && config?.render !== false && (
         <div class="fjs-layout-row fjs-page-navigation">
           {!isFirst && (
             <NavigationButton

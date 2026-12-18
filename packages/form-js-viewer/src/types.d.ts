@@ -37,7 +37,20 @@ export interface SignalEvent {
   path: (string | number)[];
 }
 
-type FormEventHandler<T extends FormEvent> = T extends 'signal' ? (event: SignalEvent) => void : Function;
+export interface ResolvedControl {
+  id: string;
+  label: string;
+  role: 'previous' | 'next' | 'submit' | 'reset' | 'signal';
+  placement: 'inline' | 'footer';
+  available: boolean;
+  signal?: { name: string; validate?: boolean };
+}
+
+type FormEventHandler<T extends FormEvent> = T extends 'signal'
+  ? (event: SignalEvent) => void
+  : T extends 'formControls.changed'
+    ? (event: { controls: ResolvedControl[] }) => void
+    : Function;
 
 export interface OnFormEvent {
   <T extends FormEvent>(type: T, handler: FormEventHandler<T>): void;
@@ -53,7 +66,7 @@ export interface FormOptions {
   container?: Element | null | string;
   injector?: Injector;
   modules?: Module[];
-  paging?: { navigation?: boolean };
+  formControls?: { render?: boolean };
   properties?: FormProperties;
 }
 

@@ -23,6 +23,7 @@ export function FieldResizer(props) {
 
   const formLayoutValidator = useService('formLayoutValidator');
   const modeling = useService('modeling');
+  const formFieldRegistry = useService('formFieldRegistry');
 
   // we can't use state as we need to
   // manipulate this inside dragging events
@@ -83,7 +84,10 @@ export function FieldResizer(props) {
     context.current.newColumns = null;
   };
 
-  if (field.type === 'default' || field.type === 'page') {
+  if (
+    ['default', 'page', 'formcontrols'].includes(field.type) ||
+    formFieldRegistry.get(field._parent)?.type === 'formcontrols'
+  ) {
     return null;
   }
 

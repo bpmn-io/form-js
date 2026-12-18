@@ -40,33 +40,31 @@ export class UpdatePagingHandler {
   revert() {}
 
   _wrap(form) {
-    const children = [...form.components];
+    const children = form.components.filter((field) => field.type !== 'formcontrols');
 
-    const page = this._modeling.addFormField({ type: 'page' }, form, 0);
+    const page = this._modeling.addFormField({ type: 'page' }, form, 0, true);
 
     // move all fields into the page, keeping their rows
     children.forEach((child, index) => {
       const row = this._formLayouter.getRowForField(child);
 
-      this._modeling.moveFormField(child, form, page, 1, index, row, row);
+      this._modeling.moveFormField(child, form, page, form.components.indexOf(child), index, row, row);
     });
   }
 
   _unwrap(form) {
-    const pages = [...form.components];
-
-    let targetIndex = 0;
+    const pages = form.components.filter((field) => field.type === 'page');
 
     // move the fields of all pages to the root, keeping their rows
     pages.forEach((page) => {
       [...page.components].forEach((child) => {
         const row = this._formLayouter.getRowForField(child);
 
-        this._modeling.moveFormField(child, page, form, 0, targetIndex++, row, row);
+        this._modeling.moveFormField(child, page, form, 0, form.components.indexOf(page), row, row, true);
       });
-    });
 
-    pages.forEach((page) => this._modeling.removeFormField(page, form, targetIndex));
+      this._modeling.removeFormField(page, form, form.components.indexOf(page));
+    });
   }
 }
 

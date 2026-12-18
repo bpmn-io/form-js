@@ -6,15 +6,17 @@ import { UpdateIdClaimHandler } from './cmd/UpdateIdClaimHandler';
 import { UpdateKeyClaimHandler } from './cmd/UpdateKeyClaimHandler';
 import { UpdatePathClaimHandler } from './cmd/UpdatePathClaimHandler';
 import { UpdatePagingHandler } from './cmd/UpdatePagingHandler';
+import { validatePaging } from './validatePaging';
 
 import { isObject } from 'min-dash';
 
 export class Modeling {
-  constructor(commandStack, eventBus, formEditor, formFieldRegistry, fieldFactory) {
+  constructor(commandStack, eventBus, formEditor, formFieldRegistry, fieldFactory, formLayouter) {
     this._commandStack = commandStack;
     this._formEditor = formEditor;
     this._formFieldRegistry = formFieldRegistry;
     this._fieldFactory = fieldFactory;
+    this._formLayouter = formLayouter;
 
     eventBus.on('form.init', () => {
       this.registerHandlers();
@@ -49,13 +51,20 @@ export class Modeling {
     this._commandStack.execute('form.updatePaging', { paged });
   }
 
-  addFormField(attrs, targetFormField, targetIndex) {
+  addFormField(attrs, targetFormField, targetIndex, converting = false) {
+    const row = attrs.layout?.row && this._formLayouter.getRow(attrs.layout.row);
+
+    this._validatePlacement(attrs.type, targetFormField, !!row, converting, { row });
+
     const formField = this._fieldFactory.create(attrs);
 
     const context = {
       formField,
       targetFormField,
-      targetIndex,
+      targetIndex:
+        attrs.type === 'formcontrols'
+          ? targetFormField.components.length
+          : beforeControls(targetFormField, targetIndex),
     };
 
     this._commandStack.execute('formField.add', context);
@@ -78,18 +87,40 @@ export class Modeling {
     this._commandStack.execute('formField.edit', context);
   }
 
-  moveFormField(formField, sourceFormField, targetFormField, sourceIndex, targetIndex, sourceRow, targetRow) {
+  moveFormField(
+    formField,
+    sourceFormField,
+    targetFormField,
+    sourceIndex,
+    targetIndex,
+    sourceRow,
+    targetRow,
+    converting = false,
+  ) {
+    this._validatePlacement(formField.type, targetFormField, !!targetRow && targetRow !== sourceRow, converting, {
+      row: targetRow,
+      ...(formField.type === 'formcontrols' && { moving: true, before: targetIndex < sourceIndex }),
+    });
+
     const context = {
       formField,
       sourceFormField,
       targetFormField,
       sourceIndex,
-      targetIndex,
+      targetIndex: beforeControls(targetFormField, targetIndex),
       sourceRow,
       targetRow,
     };
 
     this._commandStack.execute('formField.move', context);
+  }
+
+  _validatePlacement(type, parent, intoRow, converting, placement) {
+    const error = validatePaging(this._formFieldRegistry.getForm(), [type], parent, intoRow, converting, placement);
+
+    if (error) {
+      throw new Error(error);
+    }
   }
 
   removeFormField(formField, sourceFormField, sourceIndex) {
@@ -163,4 +194,8 @@ export class Modeling {
   }
 }
 
-Modeling.$inject = ['commandStack', 'eventBus', 'formEditor', 'formFieldRegistry', 'fieldFactory'];
+Modeling.$inject = ['commandStack', 'eventBus', 'formEditor', 'formFieldRegistry', 'fieldFactory', 'formLayouter'];
+
+function beforeControls(parent, index) {
+  return parent.components.at(-1)?.type === 'formcontrols' ? Math.min(index, parent.components.length - 1) : index;
+}

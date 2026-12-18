@@ -100,6 +100,73 @@ describe('FormEditor', function () {
       // then
       expect(getPageLabels()).to.eql(['Page 1 · Person', 'Page 2']);
     });
+
+    it('should render seeded footer buttons in a full-width row and insert pages above them', async function () {
+      // given
+      await bootstrapFormEditor({ container, schema: pagedSchema });
+
+      const footer = container.querySelector('.fjs-palette-field[data-field-type="formcontrols"]');
+      await act(() => fireEvent.keyDown(footer, { code: 'Enter' }));
+
+      const controls = container.querySelector('.fjs-element[data-field-type="formcontrols"]');
+      const row = controls.closest('.fjs-layout-row');
+      expect(row.children).to.have.length(1);
+      expect(controls.parentElement.getBoundingClientRect().width).to.be.closeTo(row.getBoundingClientRect().width, 1);
+      const buttons = [...controls.querySelectorAll('.fjs-button')];
+      expect(Array.from(buttons, ({ textContent }) => textContent)).to.eql(['Previous', 'Next', 'Submit']);
+      const [previous, next] = buttons.map((button) => button.getBoundingClientRect());
+      expect(next.left - previous.right).to.be.closeTo(16, 1);
+      expect(controls.querySelector('.fjs-field-resize-handle')).not.to.exist;
+
+      // when
+      await act(() =>
+        fireEvent.keyDown(container.querySelector('.fjs-palette-field[data-field-type="page"]'), {
+          code: 'Enter',
+        }),
+      );
+
+      // then
+      expect(formEditor.getSchema().components.map(({ type }) => type)).to.eql([
+        'page',
+        'page',
+        'page',
+        'formcontrols',
+      ]);
+      expect(getPageLabels()).to.eql(['Page 1 · Person', 'Page 2', 'Page 3']);
+      expect(formEditor.get('selection').get().id).to.eql(formEditor.getSchema().components[2].id);
+    });
+
+    it('should wrap footer buttons that do not fit into further rows', async function () {
+      // given
+      container.style.width = '600px';
+
+      const labels = ['Previous', 'Save a draft for later', 'Extra long action label', 'Next', 'Submit'];
+
+      // when
+      await bootstrapFormEditor({
+        container,
+        schema: {
+          type: 'default',
+          components: [
+            {
+              id: 'Controls',
+              type: 'formcontrols',
+              components: labels.map((label, index) => ({
+                id: `Button_${index}`,
+                type: 'button',
+                label,
+                layout: { row: 'Row_controls' },
+              })),
+            },
+          ],
+        },
+      });
+
+      // then
+      const controls = container.querySelector('.fjs-element[data-field-type="formcontrols"]');
+
+      expectWrappedButtons(controls, [...controls.querySelectorAll('.fjs-button')]);
+    });
   });
 
   it('should render compact', async function () {
@@ -1725,6 +1792,26 @@ describe('FormEditor', function () {
 });
 
 // helpers //////////
+
+/**
+ * Asserts that buttons wrap into further rows inside their container,
+ * each row starting at the same left edge.
+ */
+function expectWrappedButtons(container, buttons) {
+  const bounds = container.getBoundingClientRect();
+  const rects = buttons.map((button) => button.getBoundingClientRect());
+
+  rects.forEach((rect) => {
+    expect(rect.left).to.be.at.least(bounds.left);
+    expect(rect.right).to.be.at.most(bounds.right);
+  });
+
+  const rows = new Set(rects.map(({ top }) => Math.round(top)));
+  expect(rows.size).to.be.above(1);
+
+  const rowStarts = rects.filter((rect, index) => index === 0 || rect.top !== rects[index - 1].top);
+  expect(new Set(rowStarts.map(({ left }) => left)).size).to.eql(1);
+}
 
 function exportTagged(schema, exporter) {
   const exportDetails = exporter

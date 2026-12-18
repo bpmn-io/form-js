@@ -25,6 +25,7 @@
     "expression",
     "filepicker",
     "documentPreview",
-    "page"
+    "page",
+    "formcontrols"
   ]
 }
