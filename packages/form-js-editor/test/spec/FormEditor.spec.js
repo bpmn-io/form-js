@@ -136,7 +136,7 @@ describe('FormEditor', function () {
       const emptyGroup = container.querySelector('.fjs-empty-component');
 
       expect(emptyGroup).to.exist;
-      expect(emptyGroup.textContent).to.contain('Drag and drop components here.');
+      expect(emptyGroup.textContent).to.contain('Drop components here');
     });
   });
 
@@ -2176,6 +2176,244 @@ describe('FormEditor', function () {
 
       // then
       expect(getComponentIds(formEditor)).to.eql(initialIds);
+    });
+  });
+
+  describe('type picker', function () {
+    function openTypePicker(target) {
+      const eventBus = formEditor.get('eventBus');
+
+      return act(() => {
+        eventBus.fire('typePicker.open', {
+          anchor: container.querySelector('.fjs-form'),
+          label: 'Add',
+          target,
+        });
+      });
+    }
+
+    it('should only offer allowed form field types', async function () {
+      // given
+      await bootstrapFormEditor({ schema: schemaRows, container });
+
+      const rules = formEditor.get('rules');
+
+      const check = rules.check.bind(rules);
+
+      sinon.stub(rules, 'check').callsFake((action, context) => {
+        if (action === 'formField.add' && context.formField.type !== 'textfield') {
+          return { allowed: false, reason: 'Not here' };
+        }
+
+        return check(action, context);
+      });
+
+      // when
+      await openTypePicker({ parent: formEditor._getState().schema });
+
+      // then
+      const types = [...container.querySelectorAll('.fjs-editor-type-picker [data-field-type]')].map(
+        (entry) => entry.dataset.fieldType,
+      );
+
+      expect(types).to.eql(['textfield']);
+    });
+
+    it('should add chosen form field type at target', async function () {
+      // given
+      await bootstrapFormEditor({ schema: schemaRows, container });
+
+      const { schema } = formEditor._getState();
+
+      await openTypePicker({ parent: schema, position: { kind: 'row', index: 0 } });
+
+      const entry = container.querySelector('.fjs-editor-type-picker [data-field-type="number"]');
+
+      // when
+      await act(() => fireEvent.click(entry));
+
+      // then
+      const [formField] = formEditor._getState().schema.components;
+
+      expect(formField.type).to.eql('number');
+      expect(container.querySelector('.fjs-editor-type-picker')).not.to.exist;
+
+      // added form field is selected
+      expect(formEditor.get('selection').get()).to.equal(formField);
+    });
+
+    it('should expose active entry to assistive technology', async function () {
+      // given
+      await bootstrapFormEditor({ schema: schemaRows, container });
+
+      await openTypePicker({ parent: formEditor._getState().schema });
+
+      const input = container.querySelector('.fjs-editor-type-picker .fjs-palette-search');
+
+      // assume
+      expect(input.getAttribute('role')).to.eql('combobox');
+      expect(document.getElementById(input.getAttribute('aria-controls')).getAttribute('role')).to.eql('listbox');
+
+      const initialActive = input.getAttribute('aria-activedescendant');
+
+      // when
+      await act(() => fireEvent.keyDown(input, { key: 'ArrowDown' }));
+
+      // then
+      const active = container.querySelector('.fjs-editor-type-picker [aria-selected="true"]');
+
+      expect(input.getAttribute('aria-activedescendant')).to.eql(active.id);
+      expect(active.id).not.to.eql(initialActive);
+    });
+
+    it('should close on scroll', async function () {
+      // given
+      await bootstrapFormEditor({ schema: schemaRows, container });
+
+      await openTypePicker({ parent: formEditor._getState().schema });
+
+      // when
+      await act(() => container.querySelector('.fjs-form-container').dispatchEvent(new Event('scroll')));
+
+      // then
+      expect(container.querySelector('.fjs-editor-type-picker')).not.to.exist;
+    });
+
+    it('should NOT close on scroll within', async function () {
+      // given
+      await bootstrapFormEditor({ schema: schemaRows, container });
+
+      await openTypePicker({ parent: formEditor._getState().schema });
+
+      // when
+      await act(() =>
+        container.querySelector('.fjs-editor-type-picker .fjs-palette-entries').dispatchEvent(new Event('scroll')),
+      );
+
+      // then
+      expect(container.querySelector('.fjs-editor-type-picker')).to.exist;
+    });
+
+    it('should close on command', async function () {
+      // given
+      await bootstrapFormEditor({ schema: schemaRows, container });
+
+      const modeling = formEditor.get('modeling');
+      const formFieldRegistry = formEditor.get('formFieldRegistry');
+
+      await act(() => modeling.addFormField({ type: 'textfield' }, formFieldRegistry.getForm()));
+
+      await openTypePicker({ parent: formFieldRegistry.getForm() });
+
+      // when
+      await act(() => formEditor.get('commandStack').undo());
+
+      // then
+      expect(container.querySelector('.fjs-editor-type-picker')).not.to.exist;
+    });
+
+    it('should NOT select on <Enter> confirming composition', async function () {
+      // given
+      await bootstrapFormEditor({ schema: schemaRows, container });
+
+      const initialIds = getComponentIds(formEditor);
+
+      await openTypePicker({ parent: formEditor.get('formFieldRegistry').getForm() });
+
+      const input = container.querySelector('.fjs-editor-type-picker .fjs-palette-search');
+
+      // when
+      await act(() => fireEvent.keyDown(input, { key: 'Enter', isComposing: true }));
+
+      // then
+      expect(container.querySelector('.fjs-editor-type-picker')).to.exist;
+      expect(getComponentIds(formEditor)).to.eql(initialIds);
+    });
+
+    describe('placement preview', function () {
+      function getAddEntry(id) {
+        return container.querySelector(`.fjs-context-pad-item[data-action="${id}"]`);
+      }
+
+      function getLine() {
+        const lines = container.querySelectorAll('.fjs-editor-drop-line');
+
+        expect(lines.length).to.be.at.most(1);
+
+        return lines[0] || null;
+      }
+
+      async function select(id) {
+        const field = formEditor.get('formFieldRegistry').get(id);
+
+        await act(() => formEditor.get('selection').set(field));
+
+        return field;
+      }
+
+      it('should keep picker line after hovering add entry', async function () {
+        // given
+        await bootstrapFormEditor({ schema: schemaRows, container });
+
+        await select('Textfield_1');
+
+        await act(() => fireEvent.click(getAddEntry('add-right')));
+
+        // assume
+        expect(container.querySelector('.fjs-editor-type-picker')).to.exist;
+        expect(getLine().classList.contains('fjs-editor-drop-line-vertical')).to.be.true;
+
+        // when
+        await act(() => fireEvent.mouseEnter(getAddEntry('add-below')));
+
+        // then
+        expect(getLine().classList.contains('fjs-editor-drop-line-horizontal')).to.be.true;
+
+        // when
+        await act(() => fireEvent.mouseLeave(getAddEntry('add-below')));
+
+        // then
+        expect(getLine().classList.contains('fjs-editor-drop-line-vertical')).to.be.true;
+      });
+
+      it('should focus opening entry on <Escape>', async function () {
+        // given
+        await bootstrapFormEditor({ schema: schemaRows, container });
+
+        await select('Textfield_1');
+
+        await act(() => fireEvent.click(getAddEntry('add-below')));
+
+        const input = container.querySelector('.fjs-editor-type-picker .fjs-palette-search');
+
+        // assume
+        expect(document.activeElement).to.equal(input);
+
+        // when
+        await act(() => fireEvent.keyDown(input, { key: 'Escape' }));
+
+        // then
+        expect(container.querySelector('.fjs-editor-type-picker')).not.to.exist;
+        expect(document.activeElement).to.equal(getAddEntry('add-below'));
+      });
+
+      it('should NOT leave line when removing hovered field', async function () {
+        // given
+        await bootstrapFormEditor({ schema: schemaRows, container });
+
+        const field = await select('Textfield_1');
+
+        await act(() => fireEvent.mouseEnter(getAddEntry('add-below')));
+
+        // assume
+        expect(getLine()).to.exist;
+
+        // when
+        await act(() => formEditor.get('modeling').removeFormField(field));
+
+        // then
+        expect(getLine()).not.to.exist;
+      });
     });
   });
 

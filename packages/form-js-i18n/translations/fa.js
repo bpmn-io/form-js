@@ -78,7 +78,6 @@ export default {
   "Documents whose height exceeds the defined value in pixels will be vertically scrollable": "اسنادی که ارتفاع آن‌ها از مقدار تعیین‌شده (بر حسب پیکسل) بیشتر باشد، به‌صورت عمودی قابل پیمایش خواهند بود",
   "Download {fileName}": "دانلود {fileName}",
   "Drag and drop components here to start designing.": "برای شروع طراحی، اجزا را به اینجا بکشید و رها کنید.",
-  "Drag and drop components here.": "اجزا را به اینجا بکشید و رها کنید.",
   "Dynamic list": "فهرست پویا",
   "Dynamic options": "گزینه‌های پویا",
   "Each entry must include a document ID, name, and MIME type.": "هر ورودی باید شامل شناسه سند، نام و نوع MIME باشد.",
