@@ -887,7 +887,7 @@ describe('FormEditor', function () {
         const paletteEntry = container.querySelector('.fjs-palette-field[data-field-type="textfield"]');
 
         // when
-        await act(() => fireEvent.keyDown(paletteEntry, { key: 'Enter', code: 'Enter' }));
+        await act(() => fireEvent.click(paletteEntry, { detail: 0 }));
 
         // then
         const formField = formEditor.get('selection').get();
@@ -939,7 +939,7 @@ describe('FormEditor', function () {
         const paletteEntry = container.querySelector('.fjs-palette-field[data-field-type="textfield"]');
 
         // when
-        await act(() => fireEvent.keyDown(paletteEntry, { key: 'Enter', code: 'Enter' }));
+        await act(() => fireEvent.click(paletteEntry, { detail: 0 }));
 
         // then
         const formField = formEditor.get('selection').get();
@@ -1501,6 +1501,196 @@ describe('FormEditor', function () {
       expect(getComponentIds(formEditor).indexOf(selected.id)).to.equal(
         getComponentIds(formEditor).indexOf('Datetime_1') + 1,
       );
+    });
+
+    describe('palette click', function () {
+      function clickEntry(type) {
+        const paletteEntry = container.querySelector(`.fjs-palette-field[data-field-type="${type}"]`);
+
+        dispatchMouseEvent(paletteEntry, 'click', { detail: 1, ...center(paletteEntry) });
+      }
+
+      it('should place form field on next click', async function () {
+        // given
+        await bootstrapFormEditor({ schema: schemaRows, container });
+
+        const formFieldRegistry = formEditor.get('formFieldRegistry');
+
+        const dragging = formEditor.get('dragging');
+
+        const position = below(getFieldNode('Datetime_1'));
+
+        // when
+        clickEntry('textfield');
+        moveDrag(position);
+
+        // assume
+        expect(dragging.isActive()).to.be.true;
+        expect(container.querySelector('.fjs-editor-ghost')).to.exist;
+        expect(container.querySelector('.fjs-editor-drop-line')).to.exist;
+
+        // when
+        dispatchMouseEvent(getFieldNode('Datetime_1'), 'click', { detail: 1, ...position });
+
+        // then
+        expect(dragging.isActive()).to.be.false;
+        expect(container.querySelector('.fjs-editor-ghost')).not.to.exist;
+        expect(formFieldRegistry.getAll()).to.have.length(9);
+
+        const selected = formEditor.get('selection').get();
+
+        expect(selected).to.include({ type: 'textfield' });
+        expect(getComponentIds(formEditor).indexOf(selected.id)).to.equal(
+          getComponentIds(formEditor).indexOf('Datetime_1') + 1,
+        );
+      });
+
+      it('should place form field on tap', async function () {
+        // given
+        await bootstrapFormEditor({ schema: schemaRows, container });
+
+        const formFieldRegistry = formEditor.get('formFieldRegistry');
+
+        const position = below(getFieldNode('Datetime_1'));
+
+        // when
+        clickEntry('textfield');
+
+        // no pointer moves in between
+        dispatchPointerEvent(getFieldNode('Datetime_1'), 'pointerdown', { pointerType: 'touch', ...position });
+        dispatchMouseEvent(getFieldNode('Datetime_1'), 'click', { detail: 1, ...position });
+
+        // then
+        expect(formFieldRegistry.getAll()).to.have.length(9);
+
+        const selected = formEditor.get('selection').get();
+
+        expect(getComponentIds(formEditor).indexOf(selected.id)).to.equal(
+          getComponentIds(formEditor).indexOf('Datetime_1') + 1,
+        );
+      });
+
+      it('should cancel on <Escape>', async function () {
+        // given
+        await bootstrapFormEditor({ schema: schemaRows, container });
+
+        const initialIds = getComponentIds(formEditor);
+
+        const dragging = formEditor.get('dragging');
+
+        clickEntry('textfield');
+        moveDrag(below(getFieldNode('Datetime_1')));
+
+        // when
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+
+        // then
+        expect(dragging.isActive()).to.be.false;
+        expect(container.querySelector('.fjs-editor-ghost')).not.to.exist;
+        expect(getComponentIds(formEditor)).to.eql(initialIds);
+      });
+
+      it('should cancel on rejected click', async function () {
+        // given
+        await bootstrapFormEditor({ schema: schemaRows, container });
+
+        const initialIds = getComponentIds(formEditor);
+
+        const dragging = formEditor.get('dragging');
+
+        const bounds = getFieldNode('Number_1').getBoundingClientRect();
+
+        const position = { clientX: bounds.right - 2, clientY: bounds.top + bounds.height / 2 };
+
+        clickEntry('textfield');
+        moveDrag(position);
+
+        // assume
+        expect(dragging.getContext().data.result).to.include({ allowed: false });
+
+        // when
+        dispatchMouseEvent(getFieldNode('Number_1'), 'click', { detail: 1, ...position });
+
+        // then
+        expect(dragging.isActive()).to.be.false;
+        expect(getComponentIds(formEditor)).to.eql(initialIds);
+      });
+
+      it('should cancel on outside click, without consuming it', async function () {
+        // given
+        await bootstrapFormEditor({ schema: schemaRows, container });
+
+        const initialIds = getComponentIds(formEditor);
+
+        const dragging = formEditor.get('dragging');
+
+        const outside = document.createElement('button');
+
+        container.appendChild(outside);
+
+        const clickSpy = spy();
+
+        outside.addEventListener('click', clickSpy);
+
+        clickEntry('textfield');
+        moveDrag(below(getFieldNode('Datetime_1')));
+
+        // when
+        dispatchPointerEvent(outside, 'pointerdown', center(outside));
+        dispatchMouseEvent(outside, 'click', { detail: 1, ...center(outside) });
+
+        // then
+        expect(dragging.isActive()).to.be.false;
+        expect(container.querySelector('.fjs-editor-ghost')).not.to.exist;
+        expect(clickSpy).to.have.been.calledOnce;
+        expect(getComponentIds(formEditor)).to.eql(initialIds);
+      });
+    });
+
+    it('should append form field on palette keyboard activation', async function () {
+      // given
+      await bootstrapFormEditor({ schema: schemaRows, container });
+
+      const formFieldRegistry = formEditor.get('formFieldRegistry');
+
+      formEditor.get('selection').set(formFieldRegistry.get('Number_1'));
+
+      const paletteEntry = container.querySelector('.fjs-palette-field[data-field-type="textfield"]');
+
+      // when
+      paletteEntry.focus();
+
+      // activated via <Enter> or <Space>
+      dispatchMouseEvent(paletteEntry, 'click', { detail: 0 });
+
+      // then
+      const selected = formEditor.get('selection').get();
+
+      expect(selected).to.include({ type: 'textfield' });
+      expect(getComponentIds(formEditor).at(-1)).to.equal(selected.id);
+
+      await waitFor(() => {
+        expect(document.activeElement).to.equal(getFieldNode(selected.id));
+      });
+    });
+
+    it('should NOT append form field on palette keyboard activation if disallowed', async function () {
+      // given
+      await bootstrapFormEditor({ schema: schemaRows, container });
+
+      const initialIds = getComponentIds(formEditor);
+
+      // veto before form rules allow it
+      formEditor.on('commandStack.formField.add.canExecute', 2000, () => false);
+
+      const paletteEntry = container.querySelector('.fjs-palette-field[data-field-type="textfield"]');
+
+      // when
+      dispatchMouseEvent(paletteEntry, 'click', { detail: 0 });
+
+      // then
+      expect(getComponentIds(formEditor)).to.eql(initialIds);
+      expect(formEditor.get('dragging').isActive()).to.be.false;
     });
 
     it('should cancel on <Escape>', async function () {
@@ -2238,6 +2428,16 @@ async function expectSelected(expectedId) {
 
 function dispatchPointerEvent(element, type, options = {}) {
   const event = new PointerEvent(type, {
+    bubbles: true,
+    cancelable: true,
+    ...options,
+  });
+
+  element.dispatchEvent(event);
+}
+
+function dispatchMouseEvent(element, type, options = {}) {
+  const event = new MouseEvent(type, {
     bubbles: true,
     cancelable: true,
     ...options,

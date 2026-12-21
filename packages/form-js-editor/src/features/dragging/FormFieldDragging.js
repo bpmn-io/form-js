@@ -156,13 +156,27 @@ export class FormFieldDragging {
   }
 
   /**
-   * @param {PointerEvent} event
+   * Create a form field by clicking where it goes, e.g. after clicking
+   * a palette entry: the form field follows the pointer until the next
+   * click places it.
+   *
+   * @param {MouseEvent} event
+   * @param {string} type
+   */
+  startPlace(event, type) {
+    this._init(event, 'create', { attrs: { type }, source: /** @type {HTMLElement} */ (event.currentTarget) }, true);
+  }
+
+  /**
+   * @param {MouseEvent} event
    * @param {string} prefix
    * @param {FormFieldDragData} data
+   * @param {boolean} [autoActivate=false]
    */
-  _init(event, prefix, data) {
+  _init(event, prefix, data, autoActivate = false) {
     this._dragging.init(event, prefix, {
       data,
+      autoActivate,
       autoScroll: true,
       cursor: CURSOR_GRABBING_CLS,
     });

@@ -9,6 +9,7 @@ _**Note:** Yet to be released changes appear here._
 * `FEAT`: rework drag and drop in the editor: a ghost and a single insertion line show where a form field goes, without reflowing the form ([#1615](https://github.com/bpmn-io/form-js/pull/1615))
 * `FEAT`: show why a form field cannot be dropped somewhere ([#1615](https://github.com/bpmn-io/form-js/pull/1615))
 * `FEAT`: resize form fields together with their row neighbors, double click to reset to auto width ([#1615](https://github.com/bpmn-io/form-js/pull/1615))
+* `FEAT`: place form fields by clicking a palette entry, then where it goes ([#1615](https://github.com/bpmn-io/form-js/pull/1615))
 * `FEAT`: move the row or form field, or delete it, via a floating context pad on the selection ([#1615](https://github.com/bpmn-io/form-js/pull/1615))
 * `FEAT`: remove the selected form field on `Delete` / `Backspace` ([#1615](https://github.com/bpmn-io/form-js/pull/1615))
 * `FEAT`: select the next form field, the previous one or the parent when removing the selection; keep form fields selected when clicking them again ([#1615](https://github.com/bpmn-io/form-js/pull/1615))

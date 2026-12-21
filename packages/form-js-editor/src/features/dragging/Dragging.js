@@ -11,10 +11,15 @@ const SCROLL_ZONE = 48;
  *   data?: Object,
  *   threshold?: number,
  *   autoScroll?: boolean,
- *   cursor?: string
+ *   cursor?: string,
+ *   autoActivate?: boolean
  * } } DragOptions
  *
  * `data` is available to all listeners via `context.data`.
+ *
+ * With `autoActivate`, the drag starts right away, follows the pointer
+ * without a button held and completes on the next click, e.g. to place
+ * what got clicked in a palette. A click outside of the editor cancels it.
  *
  * @typedef { {
  *   prefix: string,
@@ -32,6 +37,8 @@ const SCROLL_ZONE = 48;
  * The pointer lifecycle of drag interactions, e.g. moving or resizing form fields:
  * a drag starts beyond a small threshold, does not click once completed,
  * scrolls the form near its edges and is cancelled via escape.
+ *
+ * Supports a click-to-place mode, cf. `DragOptions#autoActivate`.
  *
  * Fires, with `{ context }`, for a drag of the given prefix:
  *
@@ -57,6 +64,8 @@ export class Dragging {
 
     this._onPointerMove = this._onPointerMove.bind(this);
     this._onPointerUp = this._onPointerUp.bind(this);
+    this._onPlacePointerDown = this._onPlacePointerDown.bind(this);
+    this._onClick = this._onClick.bind(this);
     this._onKeyDown = this._onKeyDown.bind(this);
     this._onScroll = this._onScroll.bind(this);
     this._autoScroll = this._autoScroll.bind(this);
@@ -68,7 +77,7 @@ export class Dragging {
   /**
    * Prepare a drag; it starts once the pointer moves beyond the threshold.
    *
-   * @param {PointerEvent} event
+   * @param {PointerEvent|MouseEvent} event
    * @param {string} prefix of the events fired, e.g. `move`
    * @param {DragOptions} [options]
    *
@@ -89,16 +98,23 @@ export class Dragging {
       pointer: point,
       active: false,
 
-      // a drag follows the pointer that started it
-      pointerId: event.pointerId,
+      // a held drag follows the pointer that started it
+      pointerId: !options.autoActivate && 'pointerId' in event ? event.pointerId : undefined,
     };
 
     document.addEventListener('pointermove', this._onPointerMove);
-    document.addEventListener('pointerup', this._onPointerUp);
-    document.addEventListener('pointercancel', this._onPointerUp);
     document.addEventListener('keydown', this._onKeyDown, true);
 
-    if (getThreshold(options) === 0) {
+    if (options.autoActivate) {
+      // other interactions in the editor do not start while placing
+      document.addEventListener('pointerdown', this._onPlacePointerDown, true);
+      document.addEventListener('click', this._onClick, true);
+    } else {
+      document.addEventListener('pointerup', this._onPointerUp);
+      document.addEventListener('pointercancel', this._onPointerUp);
+    }
+
+    if (options.autoActivate || getThreshold(options) === 0) {
       this._start();
     }
 
@@ -168,6 +184,39 @@ export class Dragging {
     setTimeout(() => document.removeEventListener('click', preventClick, true));
 
     this._end(true);
+  }
+
+  _onPlacePointerDown(event) {
+    if (this._isOutside(event)) {
+      return this._end();
+    }
+
+    preventClick(event);
+  }
+
+  _onClick(event) {
+    if (this._isOutside(event)) {
+      return this._end();
+    }
+
+    preventClick(event);
+
+    this._context.pointer = { x: event.clientX, y: event.clientY };
+
+    this._move();
+
+    this._end(true);
+  }
+
+  /**
+   * Placing ends on interactions outside of the editor, without consuming them.
+   *
+   * @param {Event} event
+   *
+   * @return {boolean}
+   */
+  _isOutside(event) {
+    return !this._container.contains(/** @type {Node} */ (event.target));
   }
 
   _onKeyDown(event) {
@@ -273,6 +322,8 @@ export class Dragging {
     document.removeEventListener('pointermove', this._onPointerMove);
     document.removeEventListener('pointerup', this._onPointerUp);
     document.removeEventListener('pointercancel', this._onPointerUp);
+    document.removeEventListener('pointerdown', this._onPlacePointerDown, true);
+    document.removeEventListener('click', this._onClick, true);
     document.removeEventListener('keydown', this._onKeyDown, true);
 
     if (!context || !context.active) {
