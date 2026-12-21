@@ -66,6 +66,32 @@ describe('features/rules - FormRules', function () {
       expect(result.allowed).to.be.false;
     }));
 
+    it('should allow - neighbor makes room', inject(function (rules, formFieldRegistry) {
+      // given
+      // Textfield_2 (6) next to Textarea_1 (10)
+      const formField = formFieldRegistry.get('Textfield_2');
+
+      // when
+      const result = rules.check('formField.resize', { formField, columns: 10, hints: { edge: 'right' } });
+
+      // then
+      expect(result.allowed).to.be.true;
+    }));
+
+    it('should disallow - neighbor cannot make room', inject(function (rules, formFieldRegistry) {
+      // given
+      const formField = formFieldRegistry.get('Textfield_2');
+
+      // when
+      const result = rules.check('formField.resize', { formField, columns: 16, hints: { edge: 'right' } });
+
+      // then
+      expect(result).to.eql({
+        allowed: false,
+        reason: 'New value exceeds the maximum of 16 columns per row',
+      });
+    }));
+
     it('should not modify context', inject(function (rules, formFieldRegistry) {
       // given
       const context = { formField: formFieldRegistry.get('Textfield_1'), columns: 1 };

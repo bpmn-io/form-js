@@ -664,6 +664,40 @@ describe('features/modeling', function () {
     });
   });
 
+  describe('#resizeFormField', function () {
+    let textfield;
+
+    beforeEach(inject(function (formFieldRegistry, modeling) {
+      // given
+      textfield = formFieldRegistry.get('Textfield_1');
+
+      // when
+      modeling.resizeFormField(textfield, 6);
+    }));
+
+    it('<do>', function () {
+      // then
+      expect(textfield.layout.columns).to.eql(6);
+    });
+
+    it('<undo>', inject(function (commandStack) {
+      // when
+      commandStack.undo();
+
+      // then
+      expect((textfield.layout || {}).columns).not.to.exist;
+    }));
+
+    it('<redo>', inject(function (commandStack) {
+      // when
+      commandStack.undo();
+      commandStack.redo();
+
+      // then
+      expect(textfield.layout.columns).to.eql(6);
+    }));
+  });
+
   describe('#removeFormField', function () {
     it('should throw on legacy signature', inject(function (modeling, formFieldRegistry) {
       // given
@@ -964,4 +998,41 @@ describe('features/modeling', function () {
       expect(pathRegistry.canClaimPath([formField.key])).to.be.true;
     }));
   });
+});
+
+describe('features/modeling - resize with neighbors', function () {
+  beforeEach(
+    bootstrapFormEditor(
+      {
+        type: 'default',
+        components: [
+          { id: 'Textfield_1', key: 'textfield1', type: 'textfield', layout: { row: 'Row_1', columns: 8 } },
+          { id: 'Textfield_2', key: 'textfield2', type: 'textfield', layout: { row: 'Row_1', columns: 8 } },
+        ],
+      },
+      {
+        modules: [ModelingModule],
+      },
+    ),
+  );
+
+  it('should shrink right neighbor in a single step', inject(function (formFieldRegistry, modeling, commandStack) {
+    // given
+    const left = formFieldRegistry.get('Textfield_1');
+    const right = formFieldRegistry.get('Textfield_2');
+
+    // when
+    modeling.resizeFormField(left, 10, { edge: 'right' });
+
+    // then
+    expect(left.layout.columns).to.eql(10);
+    expect(right.layout.columns).to.eql(6);
+
+    // when
+    commandStack.undo();
+
+    // then
+    expect(left.layout.columns).to.eql(8);
+    expect(right.layout.columns).to.eql(8);
+  }));
 });

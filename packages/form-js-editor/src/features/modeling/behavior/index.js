@@ -1,3 +1,4 @@
+import { AutoWidthBehavior } from './AutoWidthBehavior';
 import { IdBehavior } from './IdBehavior';
 import { KeyBehavior } from './KeyBehavior';
 import { PathBehavior } from './PathBehavior';
@@ -8,6 +9,7 @@ import { TableDataSourceBehavior } from './TableDataSourceBehavior';
 
 export const BehaviorModule = {
   __init__: [
+    'autoWidthBehavior',
     'idBehavior',
     'keyBehavior',
     'pathBehavior',
@@ -16,6 +18,7 @@ export const BehaviorModule = {
     'columnsSourceBehavior',
     'tableDataSourceBehavior',
   ],
+  autoWidthBehavior: ['type', AutoWidthBehavior],
   idBehavior: ['type', IdBehavior],
   keyBehavior: ['type', KeyBehavior],
   pathBehavior: ['type', PathBehavior],

@@ -10,6 +10,8 @@ import {
   getColumns,
   getOtherColumns,
   getRowFit,
+  getSpans,
+  resizeColumns,
 } from '../../core/LayoutUtil';
 
 /**
@@ -171,10 +173,10 @@ export class FormRules extends RuleProvider {
   }
 
   /**
-   * @param { { formField: Object, columns: number|null, hints?: Object } } context
+   * @param { { formField: Object, columns: number|null, hints?: { edge?: 'left'|'right' } } } context
    */
   canResize(context) {
-    const { formField, columns } = context;
+    const { formField, columns, hints = {} } = context;
 
     const error = this._getColumnsError(columns);
 
@@ -184,11 +186,20 @@ export class FormRules extends RuleProvider {
 
     const row = this._formLayouter.getRowForField(formField);
 
-    const rowColumns = row
-      ? row.components.map((id) => (id === formField.id ? columns : getColumns(this._formFieldRegistry.get(id))))
-      : [];
+    if (!row) {
+      return true;
+    }
 
-    if (!fitsRow(rowColumns)) {
+    const fields = row.components.map((id) => this._formFieldRegistry.get(id));
+
+    const index = fields.indexOf(formField);
+
+    const rowColumns = resizeColumns(fields.map(getColumns), index, columns, hints.edge);
+
+    // neighbors cannot make room for the requested columns
+    const resized = columns && hints.edge && Math.round(getSpans(rowColumns)[index]) !== columns;
+
+    if (resized || !fitsRow(rowColumns)) {
       return this.reject(context, this._getOverflowError());
     }
 
