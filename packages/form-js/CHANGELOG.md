@@ -6,6 +6,7 @@ All notable changes to [form-js](https://github.com/bpmn-io/form-js) are documen
 
 _**Note:** Yet to be released changes appear here._
 
+* `FEAT`: remove the selected form field on `Delete` / `Backspace` ([#1615](https://github.com/bpmn-io/form-js/pull/1615))
 * `FEAT`: search palette entries like diagram-js, ranked by label, type and `search` keywords ([#1615](https://github.com/bpmn-io/form-js/pull/1615))
 
 ### Breaking Changes
