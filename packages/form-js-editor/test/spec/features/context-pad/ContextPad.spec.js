@@ -91,15 +91,60 @@ describe('features/context-pad', function () {
       expect(entries.entryA).to.exist;
       expect(entries.entryB).to.exist;
     }));
+  });
 
-    it('should return empty entries for unknown providers', inject(function (formFieldContextActions) {
-      // given - only default providers registered via module
+  describe('AddActionProvider', function () {
+    it('should provide add below and right for form fields', inject(function (
+      formFieldContextActions,
+      formFieldRegistry,
+    ) {
+      // given
+      const textfield = formFieldRegistry.get('Textfield_1');
 
       // when
-      const entries = formFieldContextActions.getEntries({ type: 'default' });
+      const entries = formFieldContextActions.getEntries(textfield);
 
-      // then - default type has no delete or morph entries
-      expect(entries.delete).not.to.exist;
+      // then
+      expect(entries['add-below']).to.exist;
+      expect(entries['add-right']).to.exist;
+      expect(entries['add-inside']).not.to.exist;
+    }));
+
+    it('should provide add inside for containers', inject(function (formFieldContextActions, formFieldRegistry) {
+      // given
+      const group = formFieldRegistry.get('Group_1');
+
+      // when
+      const entries = formFieldContextActions.getEntries(group);
+
+      // then
+      expect(entries['add-below']).to.exist;
+      expect(entries['add-right']).to.exist;
+      expect(entries['add-inside']).to.exist;
+    }));
+
+    it('should open type picker on action', inject(function (formFieldContextActions, formFieldRegistry, eventBus) {
+      // given
+      const textfield = formFieldRegistry.get('Textfield_1');
+      const entries = formFieldContextActions.getEntries(textfield);
+
+      let opened;
+
+      eventBus.on('typePicker.open', (event) => {
+        opened = event;
+      });
+
+      const anchor = document.createElement('button');
+
+      // when
+      entries['add-below'].action({ stopPropagation() {}, currentTarget: anchor });
+
+      // then
+      expect(opened).to.exist;
+      expect(opened.anchor).to.equal(anchor);
+      expect(opened.target).to.eql(entries['add-below'].target);
+      expect(opened.target.parent).to.equal(formFieldRegistry.get(textfield._parent));
+      expect(opened.target.position).to.include({ kind: 'row' });
     }));
   });
 
@@ -193,7 +238,6 @@ describe('features/context-pad', function () {
       expect(entries.delete.title).to.eql('Remove Text field');
     }));
   });
-
 });
 
 describe('features/context-pad - custom translate', function () {
@@ -217,10 +261,7 @@ describe('features/context-pad - custom translate', function () {
   });
 
   describe('DeleteActionProvider', function () {
-    it('should translate the title through a static key', inject(function (
-      formFieldContextActions,
-      formFieldRegistry,
-    ) {
+    it('should translate the title through a static key', inject(function (formFieldContextActions, formFieldRegistry) {
       // given
       const textfield = formFieldRegistry.get('Textfield_1');
 

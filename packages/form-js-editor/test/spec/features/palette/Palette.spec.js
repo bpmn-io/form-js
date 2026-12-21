@@ -4,7 +4,8 @@ import { render, fireEvent } from '@testing-library/preact/pure';
 
 import { FormFields } from '@bpmn-io/form-js-viewer';
 
-import { Palette, PALETTE_GROUPS } from '../../../../src/features/palette/components/Palette';
+import { Palette } from '../../../../src/features/palette/components/Palette';
+import { PALETTE_GROUPS } from '../../../../src/features/palette/components/PaletteList';
 import { FormFieldEntries } from '../../../../src/core/FormFieldEntries';
 
 import { expectNoViolations, insertStyles } from '../../../TestHelper';

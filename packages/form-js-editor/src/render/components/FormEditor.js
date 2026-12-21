@@ -24,6 +24,7 @@ import { Slot, SlotFillRoot } from '../../features/render-injection/slot-fill';
 
 import { FieldResizer } from './FieldResizer';
 import { ContextPad } from './ContextPad';
+import { TypePicker } from './TypePicker';
 
 /**
  * Elements of a form field that do not start a drag or select.
@@ -38,12 +39,38 @@ const NO_INTERACTION_SELECTOR = '.fjs-context-pad, .fjs-field-resize-handle, .fj
  */
 const PointerUpdateContext = createContext(null);
 
-function EmptyGroup() {
+function EmptyGroup(props) {
+  const { field } = props;
+
+  const eventBus = useService('eventBus');
+  const formFieldEntries = useService('formFieldEntries');
   const translate = useService('translate');
+
+  const label = translate('Add inside “{name}”', { name: formFieldEntries.getLabel(field) });
+
+  const onClick = (event) => {
+    event.stopPropagation();
+
+    eventBus.fire('typePicker.open', {
+      anchor: event.currentTarget,
+      label,
+      target: { parent: field },
+    });
+  };
 
   return (
     <div class="fjs-empty-component">
-      <span class="fjs-empty-component-text">{translate('Drag and drop components here.')}</span>
+      <span class="fjs-empty-component-text">
+        {translate('Drop components here or')}{' '}
+        <button
+          type="button"
+          class="fjs-empty-component-add fjs-editor-no-interaction"
+          title={label}
+          onPointerDown={(event) => event.stopPropagation()}
+          onClick={onClick}>
+          {translate('add one')}
+        </button>
+      </span>
     </div>
   );
 }
@@ -72,7 +99,7 @@ function Empty(props) {
   }
 
   if (isContainer(field)) {
-    return <EmptyGroup />;
+    return <EmptyGroup field={field} />;
   }
 
   return null;
@@ -428,6 +455,9 @@ export function FormEditor() {
           <InjectedRendersRoot />
         </ModularSection>
         <div class="fjs-editor-overlay" />
+        <div class="fjs-editor-popups">
+          <TypePicker />
+        </div>
       </SlotFillRoot>
     </div>
   );
