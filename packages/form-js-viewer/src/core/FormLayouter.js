@@ -2,6 +2,8 @@ import { Ids } from 'ids';
 
 import { groupBy } from 'min-dash';
 
+import { isContainer } from '../util/structure';
+
 /**
  * @typedef { { id: String, components: Array<String> } } FormRow
  * @typedef { { formFieldId: String, rows: Array<FormRow> } } FormRows
@@ -114,9 +116,9 @@ export class FormLayouter {
    * @param {any} formField
    */
   calculateLayout(formField) {
-    const { type, components } = formField;
+    const { components } = formField;
 
-    if (!['default', 'group', 'dynamiclist'].includes(type) || !components) {
+    if (!isContainer(formField) || !components) {
       return;
     }
 
