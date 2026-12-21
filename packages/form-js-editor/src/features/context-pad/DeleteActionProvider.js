@@ -1,16 +1,14 @@
-import { collectPaletteEntries } from '../palette/components/Palette';
-
 /**
  * A context pad provider that contributes the delete action for form fields.
  *
  * @param {import('./FormFieldContextActions').FormFieldContextActions} formFieldContextActions
  * @param {import('../modeling/Modeling').Modeling} modeling
- * @param {import('../../render/EditorFormFields').EditorFormFields} formFields
+ * @param {import('../../core/FormFieldEntries').FormFieldEntries} formFieldEntries
  */
 export class DeleteActionProvider {
-  constructor(formFieldContextActions, modeling, formFields, translate) {
+  constructor(formFieldContextActions, modeling, formFieldEntries, translate) {
     this._modeling = modeling;
-    this._formFields = formFields;
+    this._formFieldEntries = formFieldEntries;
     this._translate = translate;
 
     formFieldContextActions.registerProvider(500, this);
@@ -26,7 +24,7 @@ export class DeleteActionProvider {
     }
 
     const modeling = this._modeling;
-    const formFields = this._formFields;
+    const formFieldEntries = this._formFieldEntries;
     const translate = this._translate;
 
     return {
@@ -36,7 +34,7 @@ export class DeleteActionProvider {
 
           modeling.removeFormField(formField);
         },
-        title: getRemoveButtonTitle(formField, formFields, translate),
+        title: getRemoveButtonTitle(formField, formFieldEntries, translate),
         icon: 'delete',
         group: 'actions',
       },
@@ -44,16 +42,12 @@ export class DeleteActionProvider {
   }
 }
 
-DeleteActionProvider.$inject = ['formFieldContextActions', 'modeling', 'formFields', 'translate'];
+DeleteActionProvider.$inject = ['formFieldContextActions', 'modeling', 'formFieldEntries', 'translate'];
 
 // helpers //////////
 
-function findPaletteEntry(type, formFields) {
-  return collectPaletteEntries(formFields).find((entry) => entry.type === type);
-}
-
-function getRemoveButtonTitle(formField, formFields, translate) {
-  const entry = findPaletteEntry(formField.type, formFields);
+function getRemoveButtonTitle(formField, formFieldEntries, translate) {
+  const entry = formFieldEntries.get(formField.type);
 
   if (!entry) {
     return translate('Remove form field');

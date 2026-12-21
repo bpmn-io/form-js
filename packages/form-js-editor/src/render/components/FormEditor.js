@@ -14,7 +14,7 @@ import { DragAndDropContext } from '../context';
 import { DeleteIcon, DraggableIcon } from './icons';
 
 import { ModularSection } from './ModularSection';
-import { Palette, collectPaletteEntries, getPaletteIcon } from '../../features/palette/components/Palette';
+import { Palette, getPaletteIcon } from '../../features/palette/components/Palette';
 import { InjectedRendersRoot } from '../../features/render-injection/components/InjectedRendersRoot';
 import { PropertiesPanel } from '../../features/properties-panel/PropertiesPanel';
 
@@ -503,7 +503,7 @@ export function FormEditor() {
 function CreatePreview(props) {
   const { drake } = useContext(DragAndDropContext);
 
-  const formFields = useService('formFields');
+  const formFieldEntries = useService('formFieldEntries');
 
   useEffect(() => {
     if (!drake) {
@@ -518,7 +518,7 @@ function CreatePreview(props) {
 
       // (1) field preview
       if (fieldType) {
-        const paletteEntry = findPaletteEntry(fieldType, formFields);
+        const paletteEntry = formFieldEntries.get(fieldType);
 
         if (!paletteEntry) {
           return;
@@ -551,13 +551,9 @@ function CreatePreview(props) {
     drake.on('cloned', handleCloned);
 
     return () => drake.off('cloned', handleCloned);
-  }, [drake, formFields]);
+  }, [drake, formFieldEntries]);
 
   return null;
 }
 
 // helper //////
-
-function findPaletteEntry(type, formFields) {
-  return collectPaletteEntries(formFields).find((entry) => entry.type === type);
-}

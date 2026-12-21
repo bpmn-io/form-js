@@ -4,7 +4,8 @@ import { render, fireEvent } from '@testing-library/preact/pure';
 
 import { FormFields } from '@bpmn-io/form-js-viewer';
 
-import { Palette, collectPaletteEntries, PALETTE_GROUPS } from '../../../../src/features/palette/components/Palette';
+import { Palette, PALETTE_GROUPS } from '../../../../src/features/palette/components/Palette';
+import { FormFieldEntries } from '../../../../src/core/FormFieldEntries';
 
 import { expectNoViolations, insertStyles } from '../../../TestHelper';
 
@@ -51,7 +52,7 @@ describe('palette', function () {
     // given
     const result = createPalette({ container });
 
-    const paletteEntries = collectPaletteEntries(new FormFields());
+    const paletteEntries = getFormFieldEntries(new FormFields());
 
     // then
     expect(result.container.querySelectorAll('.fjs-palette-field')).to.have.length(paletteEntries.length);
@@ -221,7 +222,7 @@ describe('palette', function () {
       fireEvent.click(clear);
 
       // then
-      expectEntries(result.container, collectPaletteEntries(new FormFields()));
+      expectEntries(result.container, getFormFieldEntries(new FormFields()));
     });
 
     it('should render the English title by default', function () {
@@ -422,7 +423,7 @@ describe('palette', function () {
       // given
       const result = createPalette({ container, services: { formFields } });
 
-      const paletteEntries = collectPaletteEntries(formFields);
+      const paletteEntries = getFormFieldEntries(formFields);
 
       // then
       expect(result.container.querySelectorAll('.fjs-palette-field')).to.have.length(paletteEntries.length);
@@ -478,6 +479,10 @@ describe('palette', function () {
 });
 
 // helper ///////////////
+
+function getFormFieldEntries(formFields) {
+  return new FormFieldEntries(formFields, (template) => template).getAll();
+}
 
 function createPalette({ services, container, ...restOptions } = {}) {
   return render(
