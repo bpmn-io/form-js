@@ -5,6 +5,7 @@ import translate from 'diagram-js/lib/i18n/translate/translate';
 import { collectTranslation, collectTranslations } from '@bpmn-io/form-js-i18n/tasks/TranslationCollector.js';
 
 import { EditorFormFields } from '../../../src/render/EditorFormFields';
+import { FormFieldEntries } from '../../../src/core/FormFieldEntries';
 
 const EDITOR_CONFIG = {
   propertiesPanel: {
@@ -35,6 +36,7 @@ function _createEditorMockModule(services, options) {
 
     // using actual implementations in testing
     formFields: services.formFields ? ['value', services.formFields] : ['type', EditorFormFields],
+    formFieldEntries: ['type', FormFieldEntries],
     translate: ['value', services.translate || (collectTranslations ? collectTranslation : translate)],
   };
 }

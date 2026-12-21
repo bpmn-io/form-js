@@ -10,16 +10,7 @@ import { Slot } from '../../render-injection/slot-fill';
 import { PaletteEntry } from './PaletteEntry';
 
 /**
- * @typedef { import('@bpmn-io/form-js-viewer').FormFields } FormFields
- *
- * @typedef { {
- *  label: string,
- *  type: string,
- *  group: ('basic-input'|'selection'|'presentation'|'action'),
- *  search?: string[],
- *  icon: preact.FunctionalComponent,
- *  iconUrl: string
- * } } PaletteEntry
+ * @typedef { import('../../../core/FormFieldEntries').FormFieldEntry } FormFieldEntry
  */
 
 export const PALETTE_GROUPS = [
@@ -46,10 +37,10 @@ export const PALETTE_GROUPS = [
 ];
 
 export function Palette(props) {
-  const formFields = useService('formFields');
+  const formFieldEntries = useService('formFieldEntries');
   const translate = useService('translate');
 
-  const paletteEntries = useRef(collectPaletteEntries(formFields)).current;
+  const paletteEntries = useRef(formFieldEntries.getAll()).current;
 
   const [searchTerm, setSearchTerm] = useState('');
 
@@ -136,11 +127,11 @@ const FillRoot = (fill) => <div className="fjs-palette-footer-fill">{fill.childr
  * Search entries by their (translated) label, type and search terms,
  * the way diagram-js does.
  *
- * @param {Array<PaletteEntry>} entries
+ * @param {Array<FormFieldEntry>} entries
  * @param {string} searchTerm
  * @param {Function} translate
  *
- * @returns {Array<PaletteEntry>} matching entries, best match first
+ * @returns {Array<FormFieldEntry>} matching entries, best match first
  */
 function searchEntries(entries, searchTerm, translate) {
   const items = entries.map((entry) => ({
@@ -170,30 +161,6 @@ function groupEntries(entries) {
   });
 
   return groups.filter((g) => g.entries.length);
-}
-
-/**
- * Returns a list of palette entries.
- *
- * @param {FormFields} formFields
- * @returns {Array<PaletteEntry>}
- */
-export function collectPaletteEntries(formFields) {
-  return Object.entries(formFields._formFields)
-    .map(([type, formField]) => {
-      const { config: fieldConfig } = formField;
-
-      return {
-        // fieldConfig.label is used to maintain backwards compatibility with custom form fields
-        label: fieldConfig.name || fieldConfig.label,
-        type: type,
-        group: fieldConfig.group,
-        search: fieldConfig.search,
-        icon: fieldConfig.icon,
-        iconUrl: fieldConfig.iconUrl,
-      };
-    })
-    .filter(({ type }) => type !== 'default');
 }
 
 /**
