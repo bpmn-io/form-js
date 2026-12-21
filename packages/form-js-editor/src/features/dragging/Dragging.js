@@ -17,6 +17,7 @@ export const ERROR_DROP_CLS = 'fjs-error-drop';
 
 /**
  * @typedef { { id: String, components: Array<any> } } FormRow
+ * @typedef { import('../modeling/Modeling').FormFieldPosition } FormFieldPosition
  */
 
 export class Dragging {
@@ -40,35 +41,34 @@ export class Dragging {
   }
 
   /**
-   * Calculates position in form schema given the dropped place.
+   * Calculates the position of a drop within the target form field, given the dropped place.
    *
    * @param { FormRow } targetRow
    * @param { any } targetFormField
    * @param { HTMLElement } sibling
-   * @returns { number }
+   * @returns { FormFieldPosition }
    */
-  getTargetIndex(targetRow, targetFormField, sibling) {
+  getPosition(targetRow, targetFormField, sibling) {
     /** @type HTMLElement */
     const siblingFormFieldNode = sibling && sibling.querySelector('.fjs-element');
-    const siblingFormField = siblingFormFieldNode && this._formFieldRegistry.get(siblingFormFieldNode.dataset.id);
+    const siblingId = siblingFormFieldNode && siblingFormFieldNode.dataset.id;
 
-    // (1) dropped before existing field => place before
-    if (siblingFormField) {
-      return getFormFieldIndex(targetFormField, siblingFormField);
-    }
+    const rows = this._formLayouter.getRows(targetFormField.id);
 
-    // (2) dropped in row => place at the end of row (after last field in row)
+    // (1) dropped in row => place before sibling or at the end of row
     if (targetRow) {
-      return (
-        getFormFieldIndex(
-          targetFormField,
-          this._formFieldRegistry.get(targetRow.components[targetRow.components.length - 1]),
-        ) + 1
-      );
+      const rowIndex = rows.findIndex((row) => row.id === targetRow.id);
+
+      const index = siblingId ? targetRow.components.indexOf(siblingId) : -1;
+
+      return { kind: 'column', rowIndex, index: index === -1 ? targetRow.components.length : index };
     }
 
-    // (3) dropped as last item
-    return targetFormField.components.length;
+    // (2) dropped before existing row => place before
+    const siblingPosition = siblingId && this._formLayouter.getPosition(this._formFieldRegistry.get(siblingId));
+
+    // (3) dropped as last row
+    return siblingPosition ? { kind: 'row', index: siblingPosition.rowIndex } : { kind: 'row' };
   }
 
   validateDrop(element, target) {
@@ -137,45 +137,17 @@ export class Dragging {
     }
   }
 
-  moveField(element, source, targetRow, targetFormField, targetIndex) {
+  moveField(element, targetFormField, position) {
     const formFieldNode = element.querySelector('.fjs-element');
     const formField = this._formFieldRegistry.get(formFieldNode.dataset.id);
 
-    const sourceParent = getFormParent(source);
-    const sourceFormField = this._formFieldRegistry.get(sourceParent.dataset.id);
-    const sourceIndex = getFormFieldIndex(sourceFormField, formField);
-    const sourceRow = this._formLayouter.getRowForField(formField);
-
-    this._modeling.moveFormField(
-      formField,
-      sourceFormField,
-      targetFormField,
-      sourceIndex,
-      targetIndex,
-      sourceRow,
-      targetRow,
-    );
+    this._modeling.moveFormField(formField, targetFormField, position);
   }
 
-  createNewField(element, targetRow, targetFormField, targetIndex) {
+  createNewField(element, targetFormField, position) {
     const type = element.dataset.fieldType;
 
-    let attrs = {
-      type,
-    };
-
-    attrs = {
-      ...attrs,
-      _parent: targetFormField.id,
-      layout: {
-        row: targetRow ? targetRow.id : this._formLayouter.nextRowId(),
-
-        // enable auto columns
-        columns: null,
-      },
-    };
-
-    this._modeling.addFormField(attrs, targetFormField, targetIndex);
+    this._modeling.addFormField({ type }, targetFormField, position);
   }
 
   handleRowDrop(el, target, source, sibling) {
@@ -183,23 +155,15 @@ export class Dragging {
     const rowNode = el.querySelector('.fjs-layout-row');
     const row = this._formLayouter.getRow(rowNode.dataset.rowId);
 
-    // move each field in the row before first field of sibling row
-    row.components.forEach((id, index) => {
-      const formField = this._formFieldRegistry.get(id);
+    const [first, ...others] = row.components.map((id) => this._formFieldRegistry.get(id));
 
-      const sourceParent = getFormParent(source);
-      const sourceFormField = this._formFieldRegistry.get(sourceParent.dataset.id);
+    // move the first field of the row before the sibling row, the others next to it
+    this._modeling.moveFormField(first, targetFormField, this.getPosition(null, targetFormField, sibling));
 
-      const siblingRowNode = sibling && sibling.querySelector('.fjs-layout-row');
-      const siblingRow = siblingRowNode && this._formLayouter.getRow(siblingRowNode.dataset.rowId);
-      const siblingFormField = sibling && this._formFieldRegistry.get(siblingRow.components[0]);
+    others.forEach((formField, index) => {
+      const { rowIndex } = this._formLayouter.getPosition(first);
 
-      const sourceIndex = getFormFieldIndex(sourceFormField, formField);
-      const targetIndex =
-        (siblingRowNode ? getFormFieldIndex(targetFormField, siblingFormField) : targetFormField.components.length) +
-        index;
-
-      this._modeling.moveFormField(formField, sourceFormField, targetFormField, sourceIndex, targetIndex, row, row);
+      this._modeling.moveFormField(formField, targetFormField, { kind: 'column', rowIndex, index: index + 1 });
     });
   }
 
@@ -224,14 +188,14 @@ export class Dragging {
       return;
     }
 
-    // (3) detect position to drop field in schema order
-    const targetIndex = this.getTargetIndex(targetRow, targetFormField, sibling);
+    // (3) detect where to drop field
+    const position = this.getPosition(targetRow, targetFormField, sibling);
 
     // (4) create new field or move existing
     if (isPalette(source)) {
-      this.createNewField(el, targetRow, targetFormField, targetIndex);
+      this.createNewField(el, targetFormField, position);
     } else {
-      this.moveField(el, source, targetRow, targetFormField, targetIndex);
+      this.moveField(el, targetFormField, position);
     }
   }
 
@@ -386,18 +350,6 @@ export class Dragging {
 Dragging.$inject = ['formFieldRegistry', 'formLayouter', 'formLayoutValidator', 'eventBus', 'modeling', 'pathRegistry'];
 
 // helper //////////
-
-function getFormFieldIndex(parent, formField) {
-  let fieldFormIndex = parent.components.length;
-
-  parent.components.forEach(({ id }, index) => {
-    if (id === formField.id) {
-      fieldFormIndex = index;
-    }
-  });
-
-  return fieldFormIndex;
-}
 
 function isRow(node) {
   return node.classList.contains('fjs-layout-row');

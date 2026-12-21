@@ -15,8 +15,8 @@ export function PaletteEntry(props) {
 
       const { schema } = formEditor._getState();
 
-      // add new form field to last position
-      modeling.addFormField({ type }, schema, schema.components.length);
+      // add new form field as last row
+      modeling.addFormField({ type }, schema);
     }
   };
 

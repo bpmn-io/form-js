@@ -1,16 +1,35 @@
 import { get } from 'min-dash';
 
-import { arrayAdd, arrayRemove, updatePath } from './Util';
+import { arrayAdd, arrayRemove, updatePath, getTargetPosition } from './Util';
 
 export class AddFormFieldHandler {
   /**
    * @constructor
    * @param { import('../../../FormEditor').FormEditor } formEditor
    * @param { import('../../../core/FormFieldRegistry').FormFieldRegistry } formFieldRegistry
+   * @param { import('@bpmn-io/form-js-viewer').FormLayouter } formLayouter
    */
-  constructor(formEditor, formFieldRegistry) {
+  constructor(formEditor, formFieldRegistry, formLayouter) {
     this._formEditor = formEditor;
     this._formFieldRegistry = formFieldRegistry;
+    this._formLayouter = formLayouter;
+  }
+
+  preExecute(context) {
+    const { formField, target: targetFormField, position: targetPosition } = context;
+
+    const position = getTargetPosition(targetPosition, targetFormField, this._formLayouter.getRows(targetFormField.id));
+
+    const { targetIndex, targetRow } = position;
+
+    // not yet part of the form, so it can be changed in place
+    formField.layout = {
+      columns: null,
+      ...formField.layout,
+      row: targetRow ? targetRow.id : this._formLayouter.nextRowId(),
+    };
+
+    Object.assign(context, { targetFormField, targetIndex, targetRow });
   }
 
   execute(context) {
@@ -56,4 +75,4 @@ export class AddFormFieldHandler {
   }
 }
 
-AddFormFieldHandler.$inject = ['formEditor', 'formFieldRegistry'];
+AddFormFieldHandler.$inject = ['formEditor', 'formFieldRegistry', 'formLayouter'];

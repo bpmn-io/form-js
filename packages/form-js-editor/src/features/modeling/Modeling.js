@@ -6,14 +6,30 @@ import { UpdateIdClaimHandler } from './cmd/UpdateIdClaimHandler';
 import { UpdateKeyClaimHandler } from './cmd/UpdateKeyClaimHandler';
 import { UpdatePathClaimHandler } from './cmd/UpdatePathClaimHandler';
 
-import { isObject } from 'min-dash';
+import { isNumber, isObject, isUndefined } from 'min-dash';
+
+/**
+ * Where a form field goes within its parent: as a new row, before row `index`
+ * or after the last row if `index` is omitted (`kind: 'row'`); or into the
+ * existing row `rowIndex`, before position `index` (`kind: 'column'`).
+ *
+ * @typedef { {
+ *   kind: 'row',
+ *   index?: number
+ * } | {
+ *   kind: 'column',
+ *   rowIndex: number,
+ *   index: number
+ * } } FormFieldPosition
+ */
 
 export class Modeling {
-  constructor(commandStack, eventBus, formEditor, formFieldRegistry, fieldFactory) {
+  constructor(commandStack, eventBus, formEditor, formFieldRegistry, fieldFactory, formLayouter) {
     this._commandStack = commandStack;
     this._formEditor = formEditor;
     this._formFieldRegistry = formFieldRegistry;
     this._fieldFactory = fieldFactory;
+    this._formLayouter = formLayouter;
 
     eventBus.on('form.init', () => {
       this.registerHandlers();
@@ -38,18 +54,39 @@ export class Modeling {
     };
   }
 
-  addFormField(attrs, targetFormField, targetIndex) {
-    const formField = this._fieldFactory.create(attrs);
+  /**
+   * Create a form field and add it to a parent.
+   *
+   * @param {Object} attrs
+   * @param {Object} parent
+   * @param {FormFieldPosition} [position] after the last row, if omitted
+   *
+   * @return {Object} the created form field
+   */
+  addFormField(attrs, parent, position) {
+    if (isNumber(position)) {
+      throw new Error(
+        'modeling.addFormField(attrs, parent, index) is no longer supported, ' +
+          'use modeling.addFormField(attrs, parent, position) instead, see FormFieldPosition',
+      );
+    }
+
+    this._assertPosition(parent, position);
+
+    const formField = this._fieldFactory.create({
+      ...attrs,
+      _parent: parent.id,
+    });
 
     const context = {
       formField,
-      targetFormField,
-      targetIndex,
+      target: parent,
+      position,
     };
 
     this._commandStack.execute('formField.add', context);
 
-    return formField;
+    return context.formField;
   }
 
   editFormField(formField, properties, value) {
@@ -67,25 +104,74 @@ export class Modeling {
     this._commandStack.execute('formField.edit', context);
   }
 
-  moveFormField(formField, sourceFormField, targetFormField, sourceIndex, targetIndex, sourceRow, targetRow) {
+  /**
+   * Move a form field to a (new) parent.
+   *
+   * @param {Object} formField
+   * @param {Object} newParent
+   * @param {FormFieldPosition} [position] after the last row, if omitted
+   */
+  moveFormField(formField, newParent, position) {
+    if (arguments.length > 3) {
+      throw new Error(
+        'modeling.moveFormField(formField, sourceFormField, targetFormField, sourceIndex, targetIndex, sourceRow, targetRow) ' +
+          'is no longer supported, use modeling.moveFormField(formField, newParent, position) instead',
+      );
+    }
+
+    this._assertPosition(newParent, position);
+
     const context = {
       formField,
-      sourceFormField,
-      targetFormField,
-      sourceIndex,
-      targetIndex,
-      sourceRow,
-      targetRow,
+      target: newParent,
+      position,
     };
 
     this._commandStack.execute('formField.move', context);
   }
 
-  removeFormField(formField, sourceFormField, sourceIndex) {
+  /**
+   * Ensure a position exists within the given parent before executing a command,
+   * so that command handlers can rely on it.
+   *
+   * @param {Object} parent
+   * @param {FormFieldPosition} [position]
+   */
+  _assertPosition(parent, position) {
+    if (!position) {
+      return;
+    }
+
+    const rows = this._formLayouter.getRows(parent.id);
+
+    if (position.kind === 'row' && (isUndefined(position.index) || isInRange(position.index, rows.length))) {
+      return;
+    }
+
+    const row = position.kind === 'column' && rows[position.rowIndex];
+
+    if (row && isInRange(position.index, row.components.length)) {
+      return;
+    }
+
+    throw new Error(`position <${JSON.stringify(position)}> does not exist in <${parent.id}>`);
+  }
+
+  /**
+   * Remove a form field from its parent.
+   *
+   * @param {Object} formField
+   */
+  removeFormField(formField) {
+    if (arguments.length > 1) {
+      throw new Error(
+        'modeling.removeFormField(formField, sourceFormField, sourceIndex) ' +
+          'is no longer supported, use modeling.removeFormField(formField) instead',
+      );
+    }
+
     const context = {
       formField,
-      sourceFormField,
-      sourceIndex,
     };
 
     this._commandStack.execute('formField.remove', context);
@@ -152,4 +238,10 @@ export class Modeling {
   }
 }
 
-Modeling.$inject = ['commandStack', 'eventBus', 'formEditor', 'formFieldRegistry', 'fieldFactory'];
+Modeling.$inject = ['commandStack', 'eventBus', 'formEditor', 'formFieldRegistry', 'fieldFactory', 'formLayouter'];
+
+// helpers //////
+
+function isInRange(index, max) {
+  return Number.isInteger(index) && index >= 0 && index <= max;
+}

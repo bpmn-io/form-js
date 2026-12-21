@@ -37,7 +37,7 @@ describe('features/modeling', function () {
 
     it('<do>', inject(function (modeling, formFieldRegistry) {
       // when
-      const field = modeling.addFormField(formField, parent, targetIndex);
+      const field = modeling.addFormField(formField, parent, { kind: 'row', index: targetIndex });
 
       // then
       expect(field.id).to.exist;
@@ -50,7 +50,7 @@ describe('features/modeling', function () {
 
     it('<undo>', inject(function (modeling, commandStack, formFieldRegistry) {
       // given
-      const field = modeling.addFormField(formField, parent, targetIndex);
+      const field = modeling.addFormField(formField, parent, { kind: 'row', index: targetIndex });
 
       // when
       commandStack.undo();
@@ -64,7 +64,7 @@ describe('features/modeling', function () {
 
     it('<redo>', inject(function (modeling, commandStack, formFieldRegistry) {
       // given
-      const field = modeling.addFormField(formField, parent, targetIndex);
+      const field = modeling.addFormField(formField, parent, { kind: 'row', index: targetIndex });
 
       // when
       commandStack.undo();
@@ -75,6 +75,50 @@ describe('features/modeling', function () {
       expect(formFieldRegistry.get(field.id)).to.equal(field);
 
       expect(parent.components.map(({ id }) => id)).to.eql([formField.id, ...formFieldIds]);
+    }));
+
+    it('should add to row', inject(function (modeling, formLayouter) {
+      // given
+      const row = formLayouter.getRowForField(parent.components[1]);
+
+      // when
+      const field = modeling.addFormField(formField, parent, { kind: 'column', rowIndex: 1, index: 1 });
+
+      // then
+      expect(parent.components.map(({ id }) => id)).to.eql([
+        formFieldIds[0],
+        formFieldIds[1],
+        field.id,
+        ...formFieldIds.slice(2),
+      ]);
+
+      expect(field.layout.row).to.eql(row.id);
+    }));
+
+    it('should add after last row', inject(function (modeling) {
+      // when
+      const field = modeling.addFormField(formField, parent);
+
+      // then
+      expect(parent.components.map(({ id }) => id)).to.eql([...formFieldIds, field.id]);
+    }));
+
+    it('should throw on non-existing position', inject(function (modeling, commandStack, formFieldRegistry) {
+      // when
+      const add = () => modeling.addFormField(formField, parent, { kind: 'column', rowIndex: 100, index: 0 });
+
+      // then
+      expect(add).to.throw(/position <.*> does not exist in <Form_1>/);
+
+      expect(commandStack.canUndo()).to.be.false;
+      expect(formFieldRegistry.getAll()).to.have.length(formFieldsLength);
+    }));
+
+    it('should throw on legacy signature', inject(function (modeling) {
+      // then
+      expect(() => modeling.addFormField(formField, parent, targetIndex)).to.throw(
+        /modeling.addFormField\(attrs, parent, index\) is no longer supported/,
+      );
     }));
   });
 
@@ -248,6 +292,32 @@ describe('features/modeling', function () {
   });
 
   describe('#moveFormField', function () {
+    it('should throw on legacy signature', inject(function (modeling, formFieldRegistry) {
+      // given
+      const parent = formFieldRegistry.get('Form_1');
+      const formField = parent.components[0];
+
+      // then
+      expect(() => modeling.moveFormField(formField, parent, parent, 0, 2)).to.throw(
+        /modeling.moveFormField\(formField, sourceFormField, .*\) is no longer supported/,
+      );
+    }));
+
+    it('should throw on non-existing position', inject(function (modeling, commandStack, formFieldRegistry) {
+      // given
+      const parent = formFieldRegistry.get('Form_1');
+      const formField = parent.components[0];
+
+      // when
+      const move = () => modeling.moveFormField(formField, parent, { kind: 'row', index: -1 });
+
+      // then
+      expect(move).to.throw(/position <.*> does not exist in <Form_1>/);
+
+      expect(commandStack.canUndo()).to.be.false;
+      expect(parent.components[0]).to.equal(formField);
+    }));
+
     describe('same parent', function () {
       describe('down', function () {
         const sourceIndex = 0,
@@ -266,7 +336,7 @@ describe('features/modeling', function () {
           formFieldIds = parent.components.map(({ id }) => id);
 
           // when
-          modeling.moveFormField(formField, parent, parent, sourceIndex, targetIndex);
+          modeling.moveFormField(formField, parent, { kind: 'row', index: targetIndex });
         }));
 
         it('<do>', inject(function (formFieldRegistry) {
@@ -329,7 +399,7 @@ describe('features/modeling', function () {
           formFieldIds = parent.components.map(({ id }) => id);
 
           // when
-          modeling.moveFormField(formField, parent, parent, sourceIndex, targetIndex);
+          modeling.moveFormField(formField, parent, { kind: 'row', index: targetIndex });
         }));
 
         it('<do>', inject(function (formFieldRegistry) {
@@ -396,7 +466,7 @@ describe('features/modeling', function () {
           formFieldIds = parent.components.map(({ id }) => id);
 
           // when
-          modeling.moveFormField(formField, parent, parent, sourceIndex, targetIndex, sourceRow, targetRow);
+          modeling.moveFormField(formField, parent, { kind: 'column', rowIndex: targetIndex, index: 0 });
         }));
 
         it('<do>', inject(function (formFieldRegistry) {
@@ -471,7 +541,7 @@ describe('features/modeling', function () {
           targetFormFieldIds = targetParent.components.map(({ id }) => id);
 
           // when
-          modeling.moveFormField(formField, sourceParent, targetParent, sourceIndex, targetIndex);
+          modeling.moveFormField(formField, targetParent, { kind: 'row', index: targetIndex });
         }));
 
         it('<do>', inject(function (formFieldRegistry) {
@@ -541,7 +611,7 @@ describe('features/modeling', function () {
           targetFormFieldIds = targetParent.components.map(({ id }) => id);
 
           // when
-          modeling.moveFormField(formField, sourceParent, targetParent, sourceIndex, targetIndex);
+          modeling.moveFormField(formField, targetParent, { kind: 'row', index: targetIndex });
         }));
 
         it('<do>', inject(function (formFieldRegistry) {
@@ -595,6 +665,17 @@ describe('features/modeling', function () {
   });
 
   describe('#removeFormField', function () {
+    it('should throw on legacy signature', inject(function (modeling, formFieldRegistry) {
+      // given
+      const parent = formFieldRegistry.get('Form_1');
+      const formField = parent.components[0];
+
+      // then
+      expect(() => modeling.removeFormField(formField, parent, 0)).to.throw(
+        /modeling.removeFormField\(formField, sourceFormField, sourceIndex\) is no longer supported/,
+      );
+    }));
+
     describe('simple field', function () {
       const sourceIndex = 0;
 
@@ -611,7 +692,7 @@ describe('features/modeling', function () {
         formFieldIds = parent.components.map(({ id }) => id);
 
         // when
-        modeling.removeFormField(formField, parent, sourceIndex);
+        modeling.removeFormField(formField);
       }));
 
       it('<do>', inject(function (formFieldRegistry) {
@@ -667,7 +748,7 @@ describe('features/modeling', function () {
         formFieldIds = parent.components.map(({ id }) => id);
 
         // when
-        modeling.removeFormField(group, parent, sourceIndex);
+        modeling.removeFormField(group);
       }));
 
       it('<do>', inject(function (formFieldRegistry) {

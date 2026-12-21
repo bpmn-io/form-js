@@ -8,6 +8,24 @@ _**Note:** Yet to be released changes appear here._
 
 * `FEAT`: search palette entries like diagram-js, ranked by label, type and `search` keywords ([#1615](https://github.com/bpmn-io/form-js/pull/1615))
 
+### Breaking Changes
+
+* `modeling.addFormField(attrs, parent, position?)` and `modeling.moveFormField(formField, newParent, position?)` take the parent form field and an optional position within it instead of indexes; `modeling.removeFormField(formField)` takes the form field only. A position is a new row, `{ kind: 'row', index }`, or a place within an existing row, `{ kind: 'column', rowIndex, index }`; without a position, the form field goes after the last row. The commands resolve indexes and rows, including the source of a move or removal:
+
+  ```javascript
+  // before
+  modeling.addFormField({ type }, schema, schema.components.length);
+  modeling.addFormField({ type }, schema, 0);
+  modeling.moveFormField(formField, sourceFormField, targetFormField, sourceIndex, targetIndex, sourceRow, targetRow);
+  modeling.removeFormField(formField, sourceFormField, sourceIndex);
+
+  // after
+  modeling.addFormField({ type }, schema);
+  modeling.addFormField({ type }, schema, { kind: 'row', index: 0 });
+  modeling.moveFormField(formField, targetFormField, { kind: 'column', rowIndex, index });
+  modeling.removeFormField(formField);
+  ```
+
 ## 2.3.0
 
 * `FEAT`: support `signal` buttons ([#1586](https://github.com/bpmn-io/form-js/pull/1586))

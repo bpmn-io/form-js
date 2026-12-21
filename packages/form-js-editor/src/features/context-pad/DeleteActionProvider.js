@@ -5,13 +5,11 @@ import { collectPaletteEntries } from '../palette/components/Palette';
  *
  * @param {import('./FormFieldContextActions').FormFieldContextActions} formFieldContextActions
  * @param {import('../modeling/Modeling').Modeling} modeling
- * @param {import('../../core/FormFieldRegistry').FormFieldRegistry} formFieldRegistry
  * @param {import('../../render/EditorFormFields').EditorFormFields} formFields
  */
 export class DeleteActionProvider {
-  constructor(formFieldContextActions, modeling, formFieldRegistry, formFields, translate) {
+  constructor(formFieldContextActions, modeling, formFields, translate) {
     this._modeling = modeling;
-    this._formFieldRegistry = formFieldRegistry;
     this._formFields = formFields;
     this._translate = translate;
 
@@ -28,7 +26,6 @@ export class DeleteActionProvider {
     }
 
     const modeling = this._modeling;
-    const formFieldRegistry = this._formFieldRegistry;
     const formFields = this._formFields;
     const translate = this._translate;
 
@@ -37,10 +34,7 @@ export class DeleteActionProvider {
         action: (event) => {
           event.stopPropagation();
 
-          const parentField = formFieldRegistry.get(formField._parent);
-          const index = getFormFieldIndex(parentField, formField);
-
-          modeling.removeFormField(formField, parentField, index);
+          modeling.removeFormField(formField);
         },
         title: getRemoveButtonTitle(formField, formFields, translate),
         icon: 'delete',
@@ -50,21 +44,9 @@ export class DeleteActionProvider {
   }
 }
 
-DeleteActionProvider.$inject = ['formFieldContextActions', 'modeling', 'formFieldRegistry', 'formFields', 'translate'];
+DeleteActionProvider.$inject = ['formFieldContextActions', 'modeling', 'formFields', 'translate'];
 
 // helpers //////////
-
-function getFormFieldIndex(parent, formField) {
-  let fieldFormIndex = parent.components.length;
-
-  parent.components.forEach(({ id }, index) => {
-    if (id === formField.id) {
-      fieldFormIndex = index;
-    }
-  });
-
-  return fieldFormIndex;
-}
 
 function findPaletteEntry(type, formFields) {
   return collectPaletteEntries(formFields).find((entry) => entry.type === type);

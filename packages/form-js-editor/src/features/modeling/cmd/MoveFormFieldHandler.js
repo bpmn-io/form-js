@@ -1,6 +1,6 @@
 import { get } from 'min-dash';
 
-import { arrayAdd, arrayMove, arrayRemove, updatePath, updateRow } from './Util';
+import { arrayAdd, arrayMove, arrayRemove, updatePath, updateRow, getTargetPosition } from './Util';
 
 export class MoveFormFieldHandler {
   /**
@@ -15,6 +15,21 @@ export class MoveFormFieldHandler {
     this._formFieldRegistry = formFieldRegistry;
     this._pathRegistry = pathRegistry;
     this._formLayouter = formLayouter;
+  }
+
+  preExecute(context) {
+    const { formField, target: targetFormField, position: targetPosition } = context;
+
+    const position = getTargetPosition(targetPosition, targetFormField, this._formLayouter.getRows(targetFormField.id));
+
+    const sourceFormField = this._formFieldRegistry.get(formField._parent);
+
+    Object.assign(context, position, {
+      targetFormField,
+      sourceFormField,
+      sourceIndex: sourceFormField.components.findIndex((component) => component.id === formField.id),
+      sourceRow: this._formLayouter.getRowForField(formField),
+    });
   }
 
   execute(context) {

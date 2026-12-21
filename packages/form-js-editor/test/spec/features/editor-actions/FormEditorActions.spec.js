@@ -28,7 +28,7 @@ describe('features/editor-actions', function () {
 
     const parent = formFieldRegistry.get('Form_1');
 
-    modeling.addFormField(formField, parent, targetIndex);
+    modeling.addFormField(formField, parent, { kind: 'row', index: targetIndex });
   }));
 
   afterEach(function () {

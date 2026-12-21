@@ -16,13 +16,14 @@ export class RemoveFormFieldHandler {
   }
 
   execute(context) {
-    const { sourceFormField, sourceIndex } = context;
+    const { formField } = context;
+
+    const sourceFormField = (context.sourceFormField = this._formFieldRegistry.get(formField._parent));
+    const sourceIndex = (context.sourceIndex = sourceFormField.components.indexOf(formField));
 
     let { schema } = this._formEditor._getState();
 
     const sourcePath = [...sourceFormField._path, 'components'];
-
-    const formField = (context.formField = get(schema, [...sourcePath, sourceIndex]));
 
     // (1) Remove form field
     arrayRemove(get(schema, sourcePath), sourceIndex);

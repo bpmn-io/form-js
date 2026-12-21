@@ -39,7 +39,7 @@ describe('features/selection', function () {
     const { schema } = formEditor._getState();
 
     // when
-    const formField = modeling.addFormField(attrs, schema, 0);
+    const formField = modeling.addFormField(attrs, schema, { kind: 'row', index: 0 });
 
     // then
     expect(selection.get()).to.equal(formField);
@@ -52,40 +52,31 @@ describe('features/selection', function () {
     const { schema } = formEditor._getState();
 
     // when
-    modeling.moveFormField(text2, schema, schema, 1, 0);
+    modeling.moveFormField(text2, schema, { kind: 'row', index: 0 });
 
     // then
     expect(selection.get()).to.equal(text2);
   }));
 
-  it('should select next form field on remove', inject(function (formEditor, formFieldRegistry, modeling, selection) {
+  it('should select next form field on remove', inject(function (formFieldRegistry, modeling, selection) {
     // given
     const text1 = formFieldRegistry.get('Text_1'),
       text2 = formFieldRegistry.get('Text_2');
 
-    const { schema } = formEditor._getState();
-
     // when
-    modeling.removeFormField(text1, schema, 0);
+    modeling.removeFormField(text1);
 
     // then
     expect(selection.get()).to.equal(text2);
   }));
 
-  it('should select previous form field on remove', inject(function (
-    formEditor,
-    formFieldRegistry,
-    modeling,
-    selection,
-  ) {
+  it('should select previous form field on remove', inject(function (formFieldRegistry, modeling, selection) {
     // given
     const text1 = formFieldRegistry.get('Text_1'),
       text2 = formFieldRegistry.get('Text_2');
 
-    const { schema } = formEditor._getState();
-
     // when
-    modeling.removeFormField(text2, schema, 1);
+    modeling.removeFormField(text2);
 
     // then
     expect(selection.get()).to.equal(text1);
@@ -101,7 +92,7 @@ describe('features/selection', function () {
 
     const { schema } = formEditor._getState();
 
-    const formField = modeling.addFormField(attrs, schema, 0);
+    const formField = modeling.addFormField(attrs, schema, { kind: 'row', index: 0 });
 
     // assume
     expect(selection.get()).to.equal(formField);

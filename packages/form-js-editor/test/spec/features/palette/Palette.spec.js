@@ -342,7 +342,7 @@ describe('palette', function () {
       fireEvent.keyDown(entry, { key: 'Enter', code: 'Enter' });
 
       // then
-      expect(spy).to.have.been.calledOnceWith({ type: 'textfield' }, schema, 0);
+      expect(spy).to.have.been.calledOnceWith({ type: 'textfield' }, schema);
     });
 
     it('should add entry to last position', async function () {
@@ -373,7 +373,7 @@ describe('palette', function () {
       fireEvent.keyDown(entry, { key: 'Enter', code: 'Enter' });
 
       // then
-      expect(spy).to.have.been.calledOnceWith({ type: 'textfield' }, schema, 1);
+      expect(spy).to.have.been.calledOnceWith({ type: 'textfield' }, schema);
     });
   });
 
