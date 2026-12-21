@@ -29,6 +29,7 @@
 .fjs-editor-container {
   --fjs-editor-inset: 6px;
   --fjs-editor-outline-gap: 6px;
+  --fjs-editor-row-inset: calc(var(--fjs-editor-inset) - 3px);
   --color-editor-accent: var(--bio-primary);
   --color-editor-accent-surface: var(--bio-primary-surface);
   --color-editor-accent-text: var(--bio-surface);
@@ -142,6 +143,7 @@
 
 .fjs-editor-container .fjs-layout-row {
   flex: none;
+  position: relative;
   padding: 0;
 }
 
@@ -478,6 +480,28 @@
   --color-children-selected-background: var(--color-editor-accent-surface);
 }
 
+/* hovering the row grip: the row is the subject, the selected form field steps back */
+.fjs-editor-container
+  .fjs-layout-row:has(
+    > .fjs-layout-column > .fjs-editor-selected > .fjs-context-pad > .fjs-context-pad-row-grip:hover
+  )::before {
+  content: '';
+  position: absolute;
+  inset: var(--fjs-editor-row-inset);
+  border: 2px solid var(--color-children-selected-border);
+  border-radius: 6px;
+  background: var(--color-editor-accent-surface);
+  pointer-events: none;
+}
+
+.fjs-editor-container .fjs-editor-field.fjs-editor-selected:has(> .fjs-context-pad > .fjs-context-pad-row-grip:hover) {
+  --color-children-selected-background: transparent;
+}
+
+.fjs-editor-container .fjs-editor-selected:has(> .fjs-context-pad > .fjs-context-pad-row-grip:hover)::before {
+  box-shadow: none;
+}
+
 /**
  * Placement preview
  *
@@ -495,7 +519,9 @@
   border-color: var(--color-editor-muted);
 }
 
-.fjs-editor-previewing .fjs-editor-container .fjs-editor-field.fjs-editor-selected:has(> .fjs-form-field-grouplike)::before {
+.fjs-editor-previewing
+  .fjs-editor-container
+  .fjs-editor-field.fjs-editor-selected:has(> .fjs-form-field-grouplike)::before {
   border-color: transparent;
 }
 
@@ -934,7 +960,13 @@
 
 .fjs-editor-container .fjs-form-field-spacer {
   min-height: 30px;
-  background: repeating-linear-gradient(45deg, var(--bio-surface), var(--bio-surface) 10px, var(--bio-surface-subtle) 10px, var(--bio-surface-subtle) 20px);
+  background: repeating-linear-gradient(
+    45deg,
+    var(--bio-surface),
+    var(--bio-surface) 10px,
+    var(--bio-surface-subtle) 10px,
+    var(--bio-surface-subtle) 20px
+  );
 }
 
 .fjs-editor-container .fjs-form-field-html,

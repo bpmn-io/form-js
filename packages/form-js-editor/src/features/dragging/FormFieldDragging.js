@@ -4,6 +4,7 @@ import {
   ROW_SELECTOR,
   getFieldElement,
   getFieldElements,
+  getRowElement,
   getOverlay,
   getRowElements,
   toLocal,
@@ -30,6 +31,7 @@ const PREFIXES = ['create', 'move'];
  *
  * @typedef { {
  *   formField?: Object,
+ *   formFields?: Array<Object>,
  *   attrs?: Object,
  *   source: HTMLElement,
  *   grab?: { x: number, y: number },
@@ -41,7 +43,8 @@ const PREFIXES = ['create', 'move'];
  *   created?: Object
  * } } FormFieldDragData
  *
- * A move drags `formField`, a create the new form field `attrs`; a create that drops keeps it as `created`.
+ * A move drags `formField`, a row move the `formFields` of a row,
+ * a create the new form field `attrs`; a create that drops keeps it as `created`.
  * `source` is the element the drag started from, copied into the ghost.
  */
 
@@ -127,6 +130,20 @@ export class FormFieldDragging {
   }
 
   /**
+   * Prepare moving the form fields of a row, as a row;
+   * the drag starts once the pointer moves.
+   *
+   * @param {PointerEvent} event
+   * @param { { id: string, components: Array<string> } } row
+   */
+  startMoveRow(event, row) {
+    this._init(event, 'move', {
+      formFields: row.components.map((id) => this._formFieldRegistry.get(id)),
+      source: getRowElement(this._container, row.id),
+    });
+  }
+
+  /**
    * Prepare creating a form field, dragged from the given element,
    * e.g. a palette entry; the drag starts once the pointer moves.
    *
@@ -157,7 +174,7 @@ export class FormFieldDragging {
   _start(context) {
     const data = /** @type {FormFieldDragData} */ (context.data);
 
-    const { source, formField } = data;
+    const { source, formField, formFields } = data;
 
     const bounds = source.getBoundingClientRect();
 
@@ -171,7 +188,7 @@ export class FormFieldDragging {
 
     ghost.appendChild(createGhost(source));
 
-    if (formField) {
+    if (formField || formFields) {
       source.classList.add(DRAG_SOURCE_CLS);
     }
 
@@ -252,8 +269,16 @@ export class FormFieldDragging {
    * @return {RuleCheckResult|null} result, or `null` if nothing changes
    */
   _check(data, target) {
-    const { formField, attrs } = data;
+    const { formField, formFields, attrs } = data;
     const { parent, position } = target;
+
+    if (formFields) {
+      if (this._isRowNoop(formFields, target)) {
+        return null;
+      }
+
+      return this._rules.check('formFields.move', { formFields, target: parent, position });
+    }
 
     if (formField) {
       if (this._isNoop(formField, target)) {
@@ -297,6 +322,26 @@ export class FormFieldDragging {
   }
 
   /**
+   * Check whether moving the form fields of a row to the target leaves them where they are.
+   *
+   * @param {Array<Object>} formFields
+   * @param {PlacementTarget} target
+   *
+   * @return {boolean}
+   */
+  _isRowNoop(formFields, { parent, position }) {
+    const current = this._formLayouter.getPosition(formFields[0]);
+
+    if (parent.id !== formFields[0]._parent || !current) {
+      return false;
+    }
+
+    const { rowIndex } = current;
+
+    return position.index === rowIndex || position.index === rowIndex + 1;
+  }
+
+  /**
    * Resolve where a form field dropped at the given point goes,
    * based on the layout as it is rendered.
    *
@@ -329,8 +374,23 @@ export class FormFieldDragging {
     }
 
     // not into itself
-    if (data.formField && data.source.contains(hit)) {
+    if ((data.formField || data.formFields) && data.source.contains(hit)) {
       return null;
+    }
+
+    // a row goes between rows only
+    if (data.formFields && !hit.matches(BODY_SELECTOR)) {
+      const row = /** @type {HTMLElement} */ (hit.closest(ROW_SELECTOR));
+      const body = row.parentElement;
+
+      const rowIndex = getRowElements(body).indexOf(row);
+
+      const bounds = row.getBoundingClientRect();
+
+      return {
+        parent: this._getFormField(body),
+        position: { kind: 'row', index: y < bounds.top + bounds.height / 2 ? rowIndex : rowIndex + 1 },
+      };
     }
 
     if (hit.matches(FIELD_SELECTOR)) {
@@ -405,7 +465,7 @@ export class FormFieldDragging {
    * @param {DragContext} context
    */
   _drop(context) {
-    const { formField, attrs, target, result } = /** @type {FormFieldDragData} */ (context.data);
+    const { formField, formFields, attrs, target, result } = /** @type {FormFieldDragData} */ (context.data);
 
     if (!target || !result || !result.allowed) {
       return;
@@ -413,7 +473,9 @@ export class FormFieldDragging {
 
     const { parent, position } = target;
 
-    if (formField) {
+    if (formFields) {
+      this._modeling.moveFormFields(formFields, parent, position);
+    } else if (formField) {
       this._modeling.moveFormField(formField, parent, position);
     } else {
       context.data.created = this._modeling.addFormField(attrs, parent, position);
@@ -467,6 +529,8 @@ function createGhost(element) {
     .forEach((child) => child.remove());
 
   ghost.classList.remove('fjs-editor-selected', 'fjs-editor-field');
+
+  ghost.querySelectorAll('.fjs-editor-selected').forEach((child) => child.classList.remove('fjs-editor-selected'));
 
   [ghost, ...Array.from(ghost.querySelectorAll('[data-id], [id]'))].forEach((child) => {
     child.removeAttribute('data-id');

@@ -64,6 +64,20 @@ describe('features/selection', function () {
     expect(selection.get()).to.be.null;
   }));
 
+  it('should NOT select form fields moved together', inject(function (formFieldRegistry, modeling, selection) {
+    // given
+    const text1 = formFieldRegistry.get('Text_1'),
+      text3 = formFieldRegistry.get('Text_3');
+
+    selection.set(text3);
+
+    // when
+    modeling.moveFormFields([text1], formFieldRegistry.get('Group_1'), { kind: 'row' });
+
+    // then
+    expect(selection.get()).to.equal(text3);
+  }));
+
   it('should NOT change selection on remove', inject(function (formFieldRegistry, modeling, selection) {
     // given
     const text1 = formFieldRegistry.get('Text_1'),

@@ -37,6 +37,16 @@ export function getFieldElement(container, id) {
 }
 
 /**
+ * @param {Element} container
+ * @param {string} id
+ *
+ * @return {HTMLElement|null} the element that renders the given row
+ */
+export function getRowElement(container, id) {
+  return container.querySelector(`${ROW_SELECTOR}[data-row-id="${CSS.escape(id)}"]`);
+}
+
+/**
  * @param {Element} body
  *
  * @return {Array<HTMLElement>}

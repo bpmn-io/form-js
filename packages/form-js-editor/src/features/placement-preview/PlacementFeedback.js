@@ -10,24 +10,27 @@ export const FLASH_CLS = 'fjs-editor-flash';
  */
 export class PlacementFeedback {
   constructor(renderConfig, eventBus) {
-    const flash = ({ context }) => {
-      const { id } = context.formField;
-
+    const flash = (formFields) => {
       // once rendered
       requestAnimationFrame(() => {
-        const element = getFieldElement(renderConfig.container, id);
+        formFields.forEach(({ id }) => {
+          const element = getFieldElement(renderConfig.container, id);
 
-        if (!element) {
-          return;
-        }
+          if (!element) {
+            return;
+          }
 
-        element.classList.add(FLASH_CLS);
+          element.classList.add(FLASH_CLS);
 
-        element.addEventListener('animationend', () => element.classList.remove(FLASH_CLS), { once: true });
+          element.addEventListener('animationend', () => element.classList.remove(FLASH_CLS), { once: true });
+        });
       });
     };
 
-    eventBus.on(['commandStack.formField.add.postExecuted', 'commandStack.formField.move.postExecuted'], flash);
+    eventBus.on(
+      ['commandStack.formField.add.postExecuted', 'commandStack.formField.move.postExecuted'],
+      ({ context }) => flash([context.formField]),
+    );
   }
 }
 

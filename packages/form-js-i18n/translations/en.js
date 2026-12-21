@@ -83,6 +83,7 @@ export default {
   "Drag and drop components here to start designing.": "Drag and drop components here to start designing.",
   "Drag and drop components here.": "Drag and drop components here.",
   "Drag to move": "Drag to move",
+  "Drag to move row": "Drag to move row",
   "Drag to resize, double click to reset to auto width": "Drag to resize, double click to reset to auto width",
   "Drag to resize, together with the field to the left": "Drag to resize, together with the field to the left",
   "Dynamic list": "Dynamic list",

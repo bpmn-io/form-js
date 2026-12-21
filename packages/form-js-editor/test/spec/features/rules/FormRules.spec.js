@@ -207,6 +207,42 @@ describe('features/rules - FormRules', function () {
       expect(result).to.eql({ allowed: false, reason: 'Binding "invoiceNumber" is already in use' });
     }));
 
+    it('should allow - many, new row', inject(function (rules, formFieldRegistry) {
+      // when
+      const result = rules.check('formFields.move', {
+        formFields: [formFieldRegistry.get('Textfield_2'), formFieldRegistry.get('Textarea_1')],
+        target: formFieldRegistry.getForm(),
+        position: { kind: 'row', index: 0 },
+      });
+
+      // then
+      expect(result).to.eql({ allowed: true, reason: undefined });
+    }));
+
+    it('should disallow - many, into a row', inject(function (rules, formFieldRegistry, formLayouter) {
+      // when
+      const result = rules.check('formFields.move', {
+        formFields: [formFieldRegistry.get('Textfield_2'), formFieldRegistry.get('Textarea_1')],
+        target: formFieldRegistry.getForm(),
+        position: getColumnPosition(formLayouter, formFieldRegistry.getForm(), 'Row_2'),
+      });
+
+      // then
+      expect(result).to.eql({ allowed: false, reason: 'New value exceeds the maximum of 16 columns per row' });
+    }));
+
+    it('should disallow - many, binding in use', inject(function (rules, formFieldRegistry) {
+      // when
+      const result = rules.check('formFields.move', {
+        formFields: [formFieldRegistry.get('Textfield_1'), formFieldRegistry.get('Number_1')],
+        target: formFieldRegistry.get('Group_1'),
+        position: { kind: 'row', index: 0 },
+      });
+
+      // then
+      expect(result).to.eql({ allowed: false, reason: 'Binding "nested.invoiceNumber" is already in use' });
+    }));
+
     it('should disallow - many, different parents', inject(function (rules, formFieldRegistry) {
       // given
       // both bound to <foo>, each within its own group

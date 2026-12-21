@@ -1804,6 +1804,191 @@ describe('FormEditor', function () {
     });
   });
 
+  describe('move row', function () {
+    const schemaRowGroups = {
+      type: 'default',
+      id: 'Form_1',
+      components: [
+        { id: 'Textfield_1', type: 'textfield', key: 'a', layout: { row: 'Row_1' } },
+        { id: 'Number_1', type: 'number', key: 'b', layout: { row: 'Row_1' } },
+        {
+          id: 'Group_1',
+          type: 'group',
+          layout: { row: 'Row_2' },
+          components: [{ id: 'Textfield_2', type: 'textfield', key: 'c', layout: { row: 'Row_3' } }],
+        },
+        {
+          id: 'Group_2',
+          type: 'group',
+          path: 'nested',
+          layout: { row: 'Row_4' },
+          components: [{ id: 'Textfield_3', type: 'textfield', key: 'a', layout: { row: 'Row_5' } }],
+        },
+      ],
+    };
+
+    async function select(id) {
+      const selection = formEditor.get('selection');
+
+      await act(() => selection.set(formEditor.get('formFieldRegistry').get(id)));
+    }
+
+    function getRowGrip(id) {
+      return getFieldNode(id).querySelector(':scope > .fjs-context-pad [data-action="move-row"]');
+    }
+
+    it('should show as first context pad entry', async function () {
+      // given
+      await bootstrapFormEditor({ schema: schemaRows, container });
+
+      // when
+      await select('Textfield_1');
+
+      // then
+      const entries = getFieldNode('Textfield_1').querySelectorAll(':scope > .fjs-context-pad > *');
+
+      expect(entries[0]).to.equal(getRowGrip('Textfield_1'));
+      expect(entries[1].dataset.action).to.equal('move');
+      expect(entries[2].classList.contains('fjs-context-pad-separator')).to.be.true;
+    });
+
+    it('should show context pad within the editor', async function () {
+      // given
+      await bootstrapFormEditor({ schema: schemaRows, container });
+
+      // when
+      await select('Textfield_1');
+
+      // then
+      // the scrolling canvas clips anything outside of it
+      const canvasBounds = container.querySelector('.fjs-form-container').getBoundingClientRect();
+      const padBounds = getFieldNode('Textfield_1').querySelector(':scope > .fjs-context-pad').getBoundingClientRect();
+
+      expect(padBounds.width).to.be.above(0);
+      expect(padBounds.left).to.be.at.least(canvasBounds.left);
+      expect(padBounds.right).to.be.at.most(canvasBounds.right);
+      expect(padBounds.top).to.be.at.least(canvasBounds.top);
+    });
+
+    it('should NOT show for a single form field row', async function () {
+      // given
+      await bootstrapFormEditor({ schema: schemaRows, container });
+
+      // when
+      await select('Checkbox_1');
+
+      // then
+      expect(getFieldNode('Checkbox_1').querySelector(':scope > .fjs-context-pad [data-action="move"]')).to.exist;
+      expect(container.querySelector('[data-action="move-row"]')).not.to.exist;
+    });
+
+    it('should NOT show without selection', async function () {
+      // when
+      await bootstrapFormEditor({ schema: schemaRows, container });
+
+      // then
+      expect(formEditor.get('selection').get()).not.to.exist;
+      expect(container.querySelector('[data-action="move-row"]')).not.to.exist;
+    });
+
+    it('should move row', async function () {
+      // given
+      await bootstrapFormEditor({ schema: schemaRows, container });
+
+      const formFieldRegistry = formEditor.get('formFieldRegistry');
+
+      await select('Textfield_1');
+
+      // when
+      drag(getRowGrip('Textfield_1'), below(getRowParent(getFieldNode('Checkbox_1'))));
+
+      // then
+      expect(getComponentIds(formEditor)).to.eql([
+        'Checkbox_1',
+        'Textfield_1',
+        'Number_1',
+        'Textfield_2',
+        'Textarea_1',
+        'Datetime_1',
+        'Radio_1',
+      ]);
+
+      const textfield = formFieldRegistry.get('Textfield_1');
+      const number = formFieldRegistry.get('Number_1');
+
+      expect(textfield.layout).to.include({ columns: 8 });
+      expect(number.layout).to.include({ columns: 8, row: textfield.layout.row });
+      expect(textfield.layout.row).not.to.equal('Row_1');
+
+      expect(formEditor.get('selection').get()).to.equal(textfield);
+    });
+
+    it('should move row in a single step', async function () {
+      // given
+      await bootstrapFormEditor({ schema: schemaRows, container });
+
+      const initialIds = getComponentIds(formEditor);
+
+      await select('Textfield_1');
+
+      drag(getRowGrip('Textfield_1'), below(getRowParent(getFieldNode('Checkbox_1'))));
+
+      // when
+      formEditor.get('commandStack').undo();
+
+      // then
+      expect(getComponentIds(formEditor)).to.eql(initialIds);
+      expect(formEditor.get('formFieldRegistry').get('Number_1').layout.row).to.equal('Row_1');
+    });
+
+    it('should move row into group', async function () {
+      // given
+      await bootstrapFormEditor({ schema: schemaRowGroups, container });
+
+      const formFieldRegistry = formEditor.get('formFieldRegistry');
+
+      await select('Number_1');
+
+      // when
+      drag(getRowGrip('Number_1'), below(getRowParent(getFieldNode('Textfield_2'))));
+
+      // then
+      expect(formFieldRegistry.get('Group_1').components.map(({ id }) => id)).to.eql([
+        'Textfield_2',
+        'Textfield_1',
+        'Number_1',
+      ]);
+    });
+
+    it('should NOT move row against the rules', async function () {
+      // given
+      await bootstrapFormEditor({ schema: schemaRowGroups, container });
+
+      const initialIds = getComponentIds(formEditor);
+
+      const dragging = formEditor.get('dragging');
+
+      await select('Number_1');
+
+      // when
+      startDrag(getRowGrip('Number_1'));
+      moveDrag(below(getRowParent(getFieldNode('Textfield_3'))));
+
+      // then
+      expect(dragging.getContext().data.result).to.include({ allowed: false });
+      expect(container.querySelector('.fjs-editor-drag-hint').textContent).to.equal(
+        'Binding "nested.a" is already in use',
+      );
+      expect(container.querySelector('.fjs-editor-drop-line-error')).to.exist;
+
+      // when
+      endDrag();
+
+      // then
+      expect(getComponentIds(formEditor)).to.eql(initialIds);
+    });
+  });
+
   describe('resize', function () {
     async function select(id) {
       const field = formEditor.get('formFieldRegistry').get(id);
