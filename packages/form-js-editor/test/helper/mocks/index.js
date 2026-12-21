@@ -154,6 +154,10 @@ export class ExpressionLanguageMock {
 }
 
 export class RulesMock {
+  allowed() {
+    return true;
+  }
+
   check() {
     return { allowed: true };
   }
@@ -163,6 +167,8 @@ export class FormFieldDraggingMock {
   startCreate() {}
 
   startMove() {}
+
+  startPlace() {}
 }
 
 export class TemplatingMock {

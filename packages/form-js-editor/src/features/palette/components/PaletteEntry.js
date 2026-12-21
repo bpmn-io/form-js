@@ -4,24 +4,30 @@ export function PaletteEntry(props) {
   const { type, label, icon, iconUrl, getPaletteIcon } = props;
 
   const modeling = useService('modeling');
-  const formEditor = useService('formEditor');
+  const formFieldRegistry = useService('formFieldRegistry');
   const selection = useService('selection');
   const formFieldDragging = useService('formFieldDragging');
+  const rules = useService('rules');
   const translate = useService('translate');
 
   const Icon = getPaletteIcon({ icon, iconUrl, label, type });
 
-  const onKeyDown = (event) => {
-    if (event.code === 'Enter') {
-      const { fieldType: type } = event.target.dataset;
+  const onClick = (event) => {
+    // activated via keyboard (Enter, Space)
+    if (event.detail === 0) {
+      const form = formFieldRegistry.getForm();
 
-      const { schema } = formEditor._getState();
+      if (!rules.allowed('formField.add', { formField: { type }, target: form })) {
+        return;
+      }
 
       // add new form field as last row
-      const formField = modeling.addFormField({ type }, schema);
+      selection.set(modeling.addFormField({ type }, form));
 
-      selection.set(formField);
+      return;
     }
+
+    formFieldDragging.startPlace(event, type);
   };
 
   return (
@@ -32,7 +38,7 @@ export function PaletteEntry(props) {
       title={translate('Create {label} element', { label: translate(label) })}
       onPointerDown={(event) => formFieldDragging.startCreate(event, type)}
       onDragStart={(event) => event.preventDefault()}
-      onKeyDown={onKeyDown}>
+      onClick={onClick}>
       {Icon ? <Icon class="fjs-palette-field-icon" width="36" height="36" viewBox="0 0 54 54" /> : null}
       <span class="fjs-palette-field-text">{translate(label)}</span>
     </button>

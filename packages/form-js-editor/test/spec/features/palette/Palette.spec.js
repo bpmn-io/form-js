@@ -356,8 +356,31 @@ describe('palette', function () {
     });
   });
 
+  describe('click', function () {
+    it('should start placing on click', function () {
+      // given
+      const startPlace = sinon.spy();
+
+      const result = createPalette({
+        container,
+        services: {
+          formFieldDragging: { startPlace },
+        },
+      });
+
+      const entry = result.container.querySelector('[data-field-type="textfield"]');
+
+      // when
+      fireEvent.click(entry, { detail: 1 });
+
+      // then
+      expect(startPlace).to.have.been.calledOnce;
+      expect(startPlace.args[0][1]).to.eql('textfield');
+    });
+  });
+
   describe('keyboard support', function () {
-    it('should add entry on ENTER', async function () {
+    it('should add entry on keyboard activation', async function () {
       // given
       const formField = { type: 'textfield', id: 'Textfield_1' };
 
@@ -369,11 +392,14 @@ describe('palette', function () {
 
       const selection = new SelectionMock();
 
+      const startPlace = sinon.spy();
+
       const result = createPalette({
         container,
         services: {
           modeling: { addFormField: spy },
-          formEditor: { _getState: () => ({ schema }) },
+          formFieldRegistry: { getForm: () => schema },
+          formFieldDragging: { startPlace },
           selection,
         },
       });
@@ -382,10 +408,13 @@ describe('palette', function () {
 
       // when
       fireEvent.focus(entry);
-      fireEvent.keyDown(entry, { key: 'Enter', code: 'Enter' });
+
+      // activated via <Enter> or <Space>
+      fireEvent.click(entry, { detail: 0 });
 
       // then
       expect(spy).to.have.been.calledOnceWith({ type: 'textfield' }, schema);
+      expect(startPlace).not.to.have.been.called;
 
       // added form field is selected
       expect(selection.get()).to.equal(formField);
@@ -408,7 +437,7 @@ describe('palette', function () {
         container,
         services: {
           modeling: { addFormField: spy },
-          formEditor: { _getState: () => ({ schema }) },
+          formFieldRegistry: { getForm: () => schema },
         },
       });
 
@@ -416,7 +445,7 @@ describe('palette', function () {
 
       // when
       fireEvent.focus(entry);
-      fireEvent.keyDown(entry, { key: 'Enter', code: 'Enter' });
+      fireEvent.click(entry, { detail: 0 });
 
       // then
       expect(spy).to.have.been.calledOnceWith({ type: 'textfield' }, schema);
