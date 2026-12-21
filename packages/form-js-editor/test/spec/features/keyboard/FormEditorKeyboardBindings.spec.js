@@ -5,6 +5,7 @@ import { bootstrapFormEditor, getFormEditor, inject } from 'test/TestHelper';
 import { EditorActionsModule } from 'src/features/editor-actions';
 import { FormEditorKeyboardModule } from 'src/features/keyboard';
 import { ModelingModule } from 'src/features/modeling';
+import { SelectionModule } from 'src/features/selection';
 
 import { createKeyEvent } from 'diagram-js/test/util/KeyEvents';
 
@@ -15,7 +16,7 @@ import schema from '../../form.json';
 describe('features/editor-actions', function () {
   beforeEach(
     bootstrapFormEditor(schema, {
-      modules: [ModelingModule, EditorActionsModule, FormEditorKeyboardModule],
+      modules: [ModelingModule, SelectionModule, EditorActionsModule, FormEditorKeyboardModule],
     }),
   );
 
@@ -82,5 +83,82 @@ describe('features/editor-actions', function () {
 
     // then
     expect(spy).to.have.been.called.calledTwice;
+  }));
+
+  ['Delete', 'Backspace'].forEach((key) => {
+    it(`should remove selection on <${key}>`, inject(function (keyboard, editorActions) {
+      // given
+      const triggerSpy = sinon.stub(editorActions, 'trigger');
+
+      const event = createKeyEvent(key);
+
+      // when
+      keyboard._keyHandler(event);
+
+      // then
+      expect(triggerSpy).to.have.been.calledWith('removeSelection');
+    }));
+  });
+
+  it('should NOT remove selection when focused on input', inject(function (formEditor, keyboard, editorActions) {
+    // given
+    const triggerSpy = sinon.stub(editorActions, 'trigger');
+
+    const inputField = document.createElement('input');
+
+    formEditor._container.appendChild(inputField);
+
+    // when
+    keyboard._keyHandler({ key: 'Delete', target: inputField, preventDefault: () => {} });
+
+    // then
+    expect(triggerSpy).not.to.have.been.called;
+  }));
+
+  it('should NOT remove selection when focused outside of the form', inject(function (
+    formEditor,
+    keyboard,
+    editorActions,
+  ) {
+    // given
+    const triggerSpy = sinon.stub(editorActions, 'trigger');
+
+    const button = document.createElement('button');
+
+    formEditor._container.appendChild(button);
+
+    // when
+    keyboard._keyHandler({ key: 'Delete', target: button, preventDefault: () => {} });
+
+    // then
+    expect(triggerSpy).not.to.have.been.called;
+  }));
+
+  it('should remove selection when focused on form field', inject(function (formEditor, keyboard, editorActions) {
+    // given
+    const triggerSpy = sinon.stub(editorActions, 'trigger');
+
+    const formField = formEditor._container.querySelector('.fjs-form-container .fjs-editor-field');
+
+    // when
+    keyboard._keyHandler({ key: 'Delete', target: formField, preventDefault: () => {} });
+
+    // then
+    expect(triggerSpy).to.have.been.calledWith('removeSelection');
+  }));
+
+  it('should NOT prevent default if nothing was removed', inject(function (keyboard, selection) {
+    // given
+    selection.clear();
+
+    const event = createKeyEvent('Delete');
+
+    const preventDefaultSpy = sinon.spy(event, 'preventDefault');
+
+    // when
+    keyboard._keyHandler(event);
+
+    // then
+    expect(preventDefaultSpy).not.to.have.been.called;
   }));
 });

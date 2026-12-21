@@ -16,7 +16,8 @@ export class FormEditorActions extends EditorActions {
   _registerDefaultActions(injector) {
     const commandStack = injector.get('commandStack', false),
       formFieldRegistry = injector.get('formFieldRegistry', false),
-      selection = injector.get('selection', false);
+      selection = injector.get('selection', false),
+      modeling = injector.get('modeling', false);
 
     if (commandStack) {
       // @ts-ignore
@@ -44,6 +45,21 @@ export class FormEditorActions extends EditorActions {
         if (formField) {
           selection.set(formField);
         }
+      });
+    }
+
+    if (selection && modeling) {
+      // @ts-ignore
+      this.register('removeSelection', () => {
+        const formField = selection.get();
+
+        if (!formField || !formField._parent) {
+          return false;
+        }
+
+        modeling.removeFormField(formField);
+
+        return true;
       });
     }
   }
