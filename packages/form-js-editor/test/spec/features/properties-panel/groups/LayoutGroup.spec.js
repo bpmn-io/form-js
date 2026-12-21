@@ -133,18 +133,20 @@ describe('LayoutGroup', function () {
 
       const editFieldSpy = sinon.spy();
 
-      const validate = (_, value) => {
-        if (value === 6) {
-          return '6 is not allowed';
+      const check = (_, { columns }) => {
+        if (columns === 6) {
+          return { allowed: false, reason: '6 is not allowed' };
         }
+
+        return { allowed: true };
       };
 
       const { container } = renderLayoutGroup({
         field,
         editField: editFieldSpy,
         services: {
-          formLayoutValidator: {
-            validateField: validate,
+          rules: {
+            check,
           },
         },
       });
@@ -158,6 +160,39 @@ describe('LayoutGroup', function () {
       expect(editFieldSpy).not.to.have.been.called;
       const error = screen.getByText('6 is not allowed');
       expect(error).to.exist;
+    });
+
+    it('should validate - without reason', function () {
+      // given
+      const field = {
+        type: 'textfield',
+        layout: {
+          columns: 8,
+        },
+      };
+
+      const editFieldSpy = sinon.spy();
+
+      const check = (_, { columns }) => ({ allowed: columns !== 6 });
+
+      const { container } = renderLayoutGroup({
+        field,
+        editField: editFieldSpy,
+        services: {
+          rules: {
+            check,
+          },
+        },
+      });
+
+      const columns = findSelect('columns', container);
+
+      // when
+      fireEvent.input(columns, { target: { value: 6 } });
+
+      // then
+      expect(editFieldSpy).not.to.have.been.called;
+      expect(screen.getByText('Not allowed')).to.exist;
     });
   });
 });

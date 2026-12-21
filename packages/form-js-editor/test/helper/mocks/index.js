@@ -21,7 +21,7 @@ export function createMockInjector(services = {}, options = {}) {
 function _createEditorMockModule(services, options) {
   return {
     formEditor: ['value', services.formEditor || new FormEditorMock(options)],
-    formLayoutValidator: ['value', services.formLayoutValidator || new FormLayoutValidatorMock(options)],
+    rules: ['value', services.rules || new RulesMock(options)],
     eventBus: ['value', services.eventBus || new EventBusMock(options)],
     propertiesPanel: ['value', services.propertiesPanel || new PropertiesPanelMock(options)],
     expressionLanguage: ['value', services.expressionLanguage || new ExpressionLanguageMock(options)],
@@ -145,8 +145,10 @@ export class ExpressionLanguageMock {
   isExpression() {}
 }
 
-export class FormLayoutValidatorMock {
-  validateField() {}
+export class RulesMock {
+  check() {
+    return { allowed: true };
+  }
 }
 
 export class TemplatingMock {

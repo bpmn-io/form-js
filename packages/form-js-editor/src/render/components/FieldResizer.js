@@ -21,7 +21,7 @@ export function FieldResizer(props) {
 
   const ref = useRef(null);
 
-  const formLayoutValidator = useService('formLayoutValidator');
+  const rules = useService('rules');
   const modeling = useService('modeling');
 
   // we can't use state as we need to
@@ -38,9 +38,9 @@ export function FieldResizer(props) {
 
     const newColumns = calculateNewColumns(ref.current, layout.columns || context.current.startColumns, dx, position);
 
-    const errorMessage = formLayoutValidator.validateField(field, newColumns);
+    const { allowed } = rules.check('formField.resize', { formField: field, columns: newColumns });
 
-    if (!errorMessage) {
+    if (allowed) {
       context.current.newColumns = newColumns;
 
       // make visual updates to preview change
