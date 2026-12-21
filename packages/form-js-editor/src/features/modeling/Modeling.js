@@ -1,6 +1,7 @@
 import { AddFormFieldHandler } from './cmd/AddFormFieldHandler';
 import { EditFormFieldHandler } from './cmd/EditFormFieldHandler';
 import { MoveFormFieldHandler } from './cmd/MoveFormFieldHandler';
+import { MoveFormFieldsHandler } from './cmd/MoveFormFieldsHandler';
 import { RemoveFormFieldHandler } from './cmd/RemoveFormFieldHandler';
 import { ResizeFormFieldHandler } from './cmd/ResizeFormFieldHandler';
 import { UpdateIdClaimHandler } from './cmd/UpdateIdClaimHandler';
@@ -48,6 +49,7 @@ export class Modeling {
       'formField.add': AddFormFieldHandler,
       'formField.edit': EditFormFieldHandler,
       'formField.move': MoveFormFieldHandler,
+      'formFields.move': MoveFormFieldsHandler,
       'formField.remove': RemoveFormFieldHandler,
       'formField.resize': ResizeFormFieldHandler,
       'id.updateClaim': UpdateIdClaimHandler,
@@ -130,6 +132,26 @@ export class Modeling {
     };
 
     this._commandStack.execute('formField.move', context);
+  }
+
+  /**
+   * Move form fields together, in their order, to a (new) parent:
+   * as one new row, or into an existing row. They must share a parent.
+   *
+   * @param {Array<Object>} formFields
+   * @param {Object} newParent
+   * @param {FormFieldPosition} [position] after the last row, if omitted
+   */
+  moveFormFields(formFields, newParent, position) {
+    this._assertPosition(newParent, position);
+
+    const context = {
+      formFields,
+      target: newParent,
+      position,
+    };
+
+    this._commandStack.execute('formFields.move', context);
   }
 
   /**
