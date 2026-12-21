@@ -3,7 +3,6 @@ import dragula from '@bpmn-io/draggle';
 import { isKey } from 'diagram-js/lib/features/keyboard/KeyboardUtil';
 
 import { set as setCursor } from '../../render/util/Cursor';
-import { getAncestryList } from '@bpmn-io/form-js-viewer';
 
 export const DRAG_CONTAINER_CLS = 'fjs-drag-container';
 export const DROP_CONTAINER_VERTICAL_CLS = 'fjs-drop-container-vertical';
@@ -26,15 +25,15 @@ export class Dragging {
    *
    * @param { import('../../core/FormFieldRegistry').FormFieldRegistry } formFieldRegistry
    * @param { import('../../core/FormLayouter').FormLayouter } formLayouter
-   * @param { import('../../core/FormLayoutValidator').FormLayoutValidator } formLayoutValidator
+   * @param { import('../rules/Rules').Rules } rules
    * @param { import('../../core/EventBus').EventBus } eventBus
    * @param { import('../modeling/Modeling').Modeling } modeling
    * @param { import('@bpmn-io/form-js-viewer').PathRegistry } pathRegistry
    */
-  constructor(formFieldRegistry, formLayouter, formLayoutValidator, eventBus, modeling, pathRegistry) {
+  constructor(formFieldRegistry, formLayouter, rules, eventBus, modeling, pathRegistry) {
     this._formFieldRegistry = formFieldRegistry;
     this._formLayouter = formLayouter;
-    this._formLayoutValidator = formLayoutValidator;
+    this._rules = rules;
     this._eventBus = eventBus;
     this._modeling = modeling;
     this._pathRegistry = pathRegistry;
@@ -73,67 +72,37 @@ export class Dragging {
 
   validateDrop(element, target) {
     const formFieldNode = element.querySelector('.fjs-element');
-    const targetRow = this._formLayouter.getRow(target.dataset.rowId);
 
-    let columns;
-    let formField;
-    let targetParentId;
+    if (!formFieldNode) {
+      return;
+    }
 
-    if (formFieldNode) {
-      formField = this._formFieldRegistry.get(formFieldNode.dataset.id);
+    const formField = this._formFieldRegistry.get(formFieldNode.dataset.id);
 
-      if (!formField) {
-        return 'No associated form field in the registry';
-      }
+    if (!formField) {
+      return 'No associated form field in the registry';
+    }
 
-      columns = (formField.layout || {}).columns;
+    // (1) check target is a valid parent
+    const targetParentId = isRow(target) ? getFormParent(target).dataset.id : target.dataset.id;
 
-      // (1) check for row constraints
-      if (isRow(target)) {
-        targetParentId = getFormParent(target).dataset.id;
-        const rowError = this._formLayoutValidator.validateField(formField, columns, targetRow);
-        if (rowError) {
-          return rowError;
-        }
-      } else {
-        targetParentId = target.dataset.id;
-      }
+    if (!targetParentId) {
+      return 'Drop is not a valid target';
+    }
 
-      // (2) check target is a valid parent
-      if (!targetParentId) {
-        return 'Drop is not a valid target';
-      }
+    // (2) check rules
+    const targetRow = isRow(target) ? this._formLayouter.getRow(target.dataset.rowId) : null;
 
-      // (3) check  for path collisions
-      const targetParentFormField = this._formFieldRegistry.get(targetParentId);
-      const currentParentFormField = this._formFieldRegistry.get(formField._parent);
+    const targetFormField = this._formFieldRegistry.get(targetParentId);
 
-      if (targetParentFormField !== currentParentFormField) {
-        const targetParentPath = this._pathRegistry.getValuePath(targetParentFormField);
-        const currentParentPath = this._pathRegistry.getValuePath(currentParentFormField);
+    const { allowed, reason } = this._rules.check('formFields.move', {
+      formFields: [formField],
+      target: targetFormField,
+      position: this.getPosition(targetRow, targetFormField, null),
+    });
 
-        if (targetParentPath.join('.') !== currentParentPath.join('.')) {
-          const isDropAllowedByPathRegistry = this._pathRegistry.executeRecursivelyOnFields(
-            formField,
-            ({ field, isClosed, isRepeatable }) => {
-              const options = {
-                cutoffNode: currentParentFormField.id,
-              };
-
-              const fieldPath = this._pathRegistry.getValuePath(field, options);
-              return this._pathRegistry.canClaimPath([...targetParentPath, ...fieldPath], {
-                isClosed,
-                isRepeatable,
-                knownAncestorIds: getAncestryList(targetParentId, this._formFieldRegistry),
-              });
-            },
-          );
-
-          if (!isDropAllowedByPathRegistry) {
-            return 'Drop not allowed by path registry';
-          }
-        }
-      }
+    if (!allowed) {
+      return reason;
     }
   }
 
@@ -347,7 +316,7 @@ export class Dragging {
   }
 }
 
-Dragging.$inject = ['formFieldRegistry', 'formLayouter', 'formLayoutValidator', 'eventBus', 'modeling', 'pathRegistry'];
+Dragging.$inject = ['formFieldRegistry', 'formLayouter', 'rules', 'eventBus', 'modeling', 'pathRegistry'];
 
 // helper //////////
 

@@ -26,6 +26,8 @@ _**Note:** Yet to be released changes appear here._
   modeling.removeFormField(formField);
   ```
 
+* The `formLayoutValidator` service is removed; use `rules.check('formField.resize', { formField, columns })` instead.
+
 ## 2.3.0
 
 * `FEAT`: support `signal` buttons ([#1586](https://github.com/bpmn-io/form-js/pull/1586))

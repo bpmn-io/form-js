@@ -4,7 +4,6 @@ import { EventBus } from './EventBus';
 import { DebounceFactory } from './Debounce';
 import { FormFieldRegistry } from './FormFieldRegistry';
 import { FormLayouter } from './FormLayouter';
-import { FormLayoutValidator } from './FormLayoutValidator';
 
 import { RenderModule } from '../render';
 
@@ -16,6 +15,5 @@ export const CoreModule = {
   formFieldRegistry: ['type', FormFieldRegistry],
   pathRegistry: ['type', PathRegistry],
   formLayouter: ['type', FormLayouter],
-  formLayoutValidator: ['type', FormLayoutValidator],
   fieldFactory: ['type', FieldFactory],
 };
