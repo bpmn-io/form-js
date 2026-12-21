@@ -2,6 +2,7 @@ import { AddFormFieldHandler } from './cmd/AddFormFieldHandler';
 import { EditFormFieldHandler } from './cmd/EditFormFieldHandler';
 import { MoveFormFieldHandler } from './cmd/MoveFormFieldHandler';
 import { RemoveFormFieldHandler } from './cmd/RemoveFormFieldHandler';
+import { ResizeFormFieldHandler } from './cmd/ResizeFormFieldHandler';
 import { UpdateIdClaimHandler } from './cmd/UpdateIdClaimHandler';
 import { UpdateKeyClaimHandler } from './cmd/UpdateKeyClaimHandler';
 import { UpdatePathClaimHandler } from './cmd/UpdatePathClaimHandler';
@@ -48,6 +49,7 @@ export class Modeling {
       'formField.edit': EditFormFieldHandler,
       'formField.move': MoveFormFieldHandler,
       'formField.remove': RemoveFormFieldHandler,
+      'formField.resize': ResizeFormFieldHandler,
       'id.updateClaim': UpdateIdClaimHandler,
       'key.updateClaim': UpdateKeyClaimHandler,
       'path.updateClaim': UpdatePathClaimHandler,
@@ -128,6 +130,20 @@ export class Modeling {
     };
 
     this._commandStack.execute('formField.move', context);
+  }
+
+  /**
+   * Resize a form field. Set `columns` to `null` to make it auto sized.
+   *
+   * Pass the dragged `edge` as a hint to adjust its row neighbors, too,
+   * in a single step.
+   *
+   * @param {Object} formField
+   * @param {number|null} columns
+   * @param { { edge?: 'left'|'right' } } [hints]
+   */
+  resizeFormField(formField, columns, hints = {}) {
+    this._commandStack.execute('formField.resize', { formField, columns, hints });
   }
 
   /**
