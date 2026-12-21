@@ -4,6 +4,7 @@ import { isString, set } from 'min-dash';
 import TranslateModule from 'diagram-js/lib/i18n/translate';
 
 import { CoreModule } from './core';
+import { AddTargetsModule } from './features/add-targets';
 import { ContextPadModule } from './features/context-pad';
 import { EditorActionsModule } from './features/editor-actions';
 import { EditorExpressionLanguageModule } from './features/expression-language';
@@ -283,6 +284,7 @@ export class FormEditor {
    */
   _getModules() {
     return [
+      AddTargetsModule,
       ContextPadModule,
       ModelingModule,
       EditorActionsModule,
