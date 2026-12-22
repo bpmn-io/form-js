@@ -7,6 +7,7 @@ import { ResizeFormFieldHandler } from './cmd/ResizeFormFieldHandler';
 import { UpdateIdClaimHandler } from './cmd/UpdateIdClaimHandler';
 import { UpdateKeyClaimHandler } from './cmd/UpdateKeyClaimHandler';
 import { UpdatePathClaimHandler } from './cmd/UpdatePathClaimHandler';
+import { UpdatePagingHandler } from './cmd/UpdatePagingHandler';
 
 import { isNumber, isObject, isUndefined } from 'min-dash';
 
@@ -55,6 +56,7 @@ export class Modeling {
       'id.updateClaim': UpdateIdClaimHandler,
       'key.updateClaim': UpdateKeyClaimHandler,
       'path.updateClaim': UpdatePathClaimHandler,
+      'form.updatePaging': UpdatePagingHandler,
     };
   }
 
@@ -91,6 +93,15 @@ export class Modeling {
     this._commandStack.execute('formField.add', context);
 
     return context.formField;
+  }
+
+  /**
+   * Turn the form into a multi-page form or back into a single-page form.
+   *
+   * @param {boolean} paged
+   */
+  updatePaging(paged) {
+    this._commandStack.execute('form.updatePaging', { paged });
   }
 
   editFormField(formField, properties, value) {

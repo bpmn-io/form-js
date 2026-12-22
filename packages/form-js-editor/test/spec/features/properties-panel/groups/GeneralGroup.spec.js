@@ -154,6 +154,56 @@ describe('GeneralGroup', function () {
     });
   });
 
+  describe('paging', function () {
+    it('should render for default', function () {
+      // given
+      const field = { type: 'default', components: [] };
+
+      // when
+      const { container } = renderGeneralGroup({ field });
+
+      // then
+      expect(findEntry('paging', container)).to.exist;
+    });
+
+    it('should NOT render for textfield', function () {
+      // given
+      const field = { type: 'textfield' };
+
+      // when
+      const { container } = renderGeneralGroup({ field });
+
+      // then
+      expect(findEntry('paging', container)).to.not.exist;
+    });
+
+    it('should read', function () {
+      // given
+      const field = { type: 'default', components: [{ type: 'page', components: [] }] };
+
+      // when
+      const { container } = renderGeneralGroup({ field });
+
+      // then
+      expect(findInput('paging', container).checked).to.be.true;
+    });
+
+    it('should write', function () {
+      // given
+      const field = { type: 'default', components: [] };
+
+      const updatePagingSpy = sinon.spy();
+
+      const { container } = renderGeneralGroup({ field, services: { modeling: { updatePaging: updatePagingSpy } } });
+
+      // when
+      fireEvent.click(findInput('paging', container));
+
+      // then
+      expect(updatePagingSpy).to.have.been.calledOnceWith(true);
+    });
+  });
+
   describe('label', function () {
     it('should NOT render for default', function () {
       // given

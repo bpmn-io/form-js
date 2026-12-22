@@ -5,7 +5,7 @@ export function LayoutGroup(field, editField, getService) {
 
   const translate = getService('translate');
 
-  if (type === 'default') {
+  if (type === 'default' || type === 'page') {
     return null;
   }
 

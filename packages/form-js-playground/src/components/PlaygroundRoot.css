@@ -230,6 +230,32 @@
   overflow: auto;
 }
 
+.fjs-pgl-preview-layout {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.fjs-pgl-preview-layout > .fjs-pgl-form-container {
+  flex: 1;
+  min-height: 0;
+}
+
+.fjs-pgl-paging-navigation {
+  display: flex;
+  gap: 8px;
+  padding: 8px 1rem;
+  border-top: solid 1px var(--color-section-border);
+}
+
+.fjs-pgl-checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.875rem;
+  font-weight: normal;
+}
+
 .fjs-pgl-button,
 .fjs-pgl-select {
   color: var(--color-text);
@@ -254,6 +280,11 @@
 .fjs-pgl-button:hover,
 .fjs-pgl-select:hover {
   background-color: var(--color-button-hover);
+}
+
+.fjs-pgl-button:disabled {
+  opacity: 0.5;
+  pointer-events: none;
 }
 
 .fjs-pgl-button + .fjs-pgl-button {

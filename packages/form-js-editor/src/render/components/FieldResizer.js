@@ -11,6 +11,11 @@ export function FieldResizer(props) {
   const formLayouter = useService('formLayouter');
   const translate = useService('translate');
 
+  // pages take a row of their own, at full width
+  if (field.type === 'page') {
+    return null;
+  }
+
   const row = formLayouter.getRowForField(field);
 
   const index = row ? row.components.indexOf(field.id) : 0;

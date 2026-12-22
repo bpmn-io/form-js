@@ -1,6 +1,7 @@
 import { AutoWidthBehavior } from './AutoWidthBehavior';
 import { IdBehavior } from './IdBehavior';
 import { KeyBehavior } from './KeyBehavior';
+import { PagingBehavior } from './PagingBehavior';
 import { PathBehavior } from './PathBehavior';
 import { ValidateBehavior } from './ValidateBehavior';
 import { OptionsSourceBehavior } from './OptionsSourceBehavior';
@@ -12,6 +13,7 @@ export const BehaviorModule = {
     'autoWidthBehavior',
     'idBehavior',
     'keyBehavior',
+    'pagingBehavior',
     'pathBehavior',
     'validateBehavior',
     'optionsSourceBehavior',
@@ -21,6 +23,7 @@ export const BehaviorModule = {
   autoWidthBehavior: ['type', AutoWidthBehavior],
   idBehavior: ['type', IdBehavior],
   keyBehavior: ['type', KeyBehavior],
+  pagingBehavior: ['type', PagingBehavior],
   pathBehavior: ['type', PathBehavior],
   validateBehavior: ['type', ValidateBehavior],
   optionsSourceBehavior: ['type', OptionsSourceBehavior],

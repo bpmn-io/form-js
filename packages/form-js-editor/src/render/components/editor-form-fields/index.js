@@ -4,6 +4,7 @@ import { EditorHtml } from './EditorHtml';
 import { EditorTable } from './EditorTable';
 import { EditorExpressionField } from './EditorExpressionField';
 import { EditorDocumentPreview } from './EditorDocumentPreview';
+import { EditorPage } from './EditorPage';
 
 export const editorFormFields = [
   EditorIFrame,
@@ -12,4 +13,5 @@ export const editorFormFields = [
   EditorTable,
   EditorExpressionField,
   EditorDocumentPreview,
+  EditorPage,
 ];
