@@ -345,6 +345,31 @@ describe('PathRegistry', function () {
       expect(spyFn.firstCall.args[0].isClosed).to.be.false;
       expect(spyFn.secondCall.args[0].isClosed).to.be.true;
     });
+
+    it('should execute function on nested containers without a path', inject(function (formFields) {
+      // given
+      const Container = () => null;
+
+      Container.config = { type: 'container', keyed: false, create: () => ({ components: [] }) };
+
+      formFields.register('container', Container);
+
+      const field = {
+        type: 'default',
+        components: [{ type: 'container', _parent: 'Form_1', components: [{ type: 'textfield' }] }],
+      };
+
+      const spyFn = sinon.spy();
+
+      // when
+      localPathRegistry.executeRecursivelyOnFields(field, spyFn);
+
+      // then
+      // e.g. to cascade the hide condition of the container
+      expect(spyFn).to.have.been.calledTwice;
+      expect(spyFn.firstCall.args[0].field).to.equal(field.components[0]);
+      expect(spyFn.firstCall.args[0].isClosed).to.be.false;
+    }));
   });
 
   describe('#getValuePath', function () {
