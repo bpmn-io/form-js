@@ -1958,6 +1958,23 @@ describe('FormEditor', function () {
       expect(getLines()).to.have.length(1);
       expect(getLines()[0].style.top).not.to.equal(top);
     });
+
+    it('should let listener show the outcome instead', function () {
+      // given
+      const formFields = [{ type: 'textfield' }];
+
+      const spy = sinon.spy(() => false);
+
+      formEditor.get('eventBus').on('placementPreview.update', 1500, spy);
+
+      // when
+      placementPreview.show('a', { parent: form, position: { kind: 'row', index: 0 } }, { formFields });
+
+      // then
+      expect(spy).to.have.been.calledOnce;
+      expect(spy.firstCall.args[0].request.options.formFields).to.equal(formFields);
+      expect(getLines()).to.be.empty;
+    });
   });
 
   describe('selection tag', function () {
