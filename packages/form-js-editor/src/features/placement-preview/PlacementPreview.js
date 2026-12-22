@@ -12,6 +12,13 @@ export const DROP_TARGET_CLS = 'fjs-editor-drop-target';
  * } } PlacementTarget
  *
  * Without a position, a form field goes after the last row of the parent.
+ *
+ * @typedef { {
+ *   error?: boolean,
+ *   formFields?: Array<Object>
+ * } } PlacementPreviewOptions
+ *
+ * `formFields` are placed, new (as attrs) or existing ones, if known.
  */
 
 /**
@@ -20,16 +27,28 @@ export const DROP_TARGET_CLS = 'fjs-editor-drop-target';
  *
  * Callers request the line under their own key. The most recent request
  * that is still active shows.
+ *
+ * Fires `placementPreview.update` with the request shown, if any, before
+ * drawing it; a listener may show the outcome differently and return `false`.
  */
 export class PlacementPreview {
   /**
    * @param { { container: Element } } renderConfig
+   * @param {import('../../core/EventBus').EventBus} eventBus
    */
-  constructor(renderConfig) {
+  constructor(renderConfig, eventBus) {
     this._container = renderConfig.container;
 
-    /** @type { Array<{ key: string, target: PlacementTarget, options: { error?: boolean } }> } */
+    /** @type { Array<{ key: string, target: PlacementTarget, options: PlacementPreviewOptions }> } */
     this._requests = [];
+
+    eventBus.on('placementPreview.update', ({ request }) => {
+      if (request) {
+        this._draw(request.target, request.options);
+      }
+    });
+
+    this._eventBus = eventBus;
   }
 
   /**
@@ -37,7 +56,7 @@ export class PlacementPreview {
    *
    * @param {string} key
    * @param {PlacementTarget} target
-   * @param { { error?: boolean } } [options]
+   * @param {PlacementPreviewOptions} [options]
    */
   show(key, target, options = {}) {
     this._requests = this._requests.filter((request) => request.key !== key);
@@ -60,16 +79,14 @@ export class PlacementPreview {
   _update() {
     this._remove();
 
-    const request = this._requests[this._requests.length - 1];
+    const request = this._requests[this._requests.length - 1] || null;
 
-    if (request) {
-      this._draw(request.target, request.options);
-    }
+    this._eventBus.fire('placementPreview.update', { request });
   }
 
   /**
    * @param {PlacementTarget} target
-   * @param { { error?: boolean } } options
+   * @param {PlacementPreviewOptions} options
    */
   _draw(target, options) {
     const container = this._container;
@@ -180,7 +197,7 @@ export class PlacementPreview {
   }
 }
 
-PlacementPreview.$inject = ['config.renderer'];
+PlacementPreview.$inject = ['config.renderer', 'eventBus'];
 
 // helpers //////////
 
