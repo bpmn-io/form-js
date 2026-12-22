@@ -7,8 +7,8 @@ import mitt from 'mitt';
 import { PlaygroundRoot } from './components/PlaygroundRoot';
 
 /**
- * @typedef { import('@bpmn-io/form-js-viewer/dist/types/types').FormProperties } FormProperties
- * @typedef { import('@bpmn-io/form-js-editor/dist/types/types').FormEditorProperties } FormEditorProperties
+ * @typedef { import('@bpmn-io/form-js-viewer').CreateFormOptions['properties'] } FormProperties
+ * @typedef { import('@bpmn-io/form-js-editor').CreateFormEditorOptions['properties'] } FormEditorProperties
  *
  * @typedef { {
  *  actions?: { display: Boolean }

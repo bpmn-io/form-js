@@ -4,7 +4,7 @@ import { useService } from '../../hooks';
 import classNames from 'classnames';
 
 /**
- * @param {import('@bpmn-io/form-js-viewer/src/render/components/form-fields/Table').Props} props
+ * @param {Parameters<typeof Table>[0]} props
  * @returns {import("preact").JSX.Element}
  */
 export function EditorTable(props) {
