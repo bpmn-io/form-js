@@ -1,0 +1,72 @@
+{
+  "id": "Form_paging",
+  "type": "default",
+  "schemaVersion": 20,
+  "components": [
+    {
+      "id": "Page_person",
+      "type": "page",
+      "label": "Person",
+      "components": [
+        {
+          "id": "Field_name",
+          "type": "textfield",
+          "key": "name",
+          "label": "Name",
+          "validate": {
+            "required": true
+          }
+        },
+        {
+          "id": "Field_age",
+          "type": "number",
+          "key": "age",
+          "label": "Age",
+          "validate": {
+            "required": true
+          }
+        },
+        {
+          "id": "Field_isChild",
+          "type": "expression",
+          "key": "isChild",
+          "expression": "=age < 10",
+          "computeOn": "change"
+        }
+      ]
+    },
+    {
+      "id": "Page_guardian",
+      "type": "page",
+      "label": "Guardian",
+      "conditional": {
+        "hide": "=isChild != true"
+      },
+      "components": [
+        {
+          "id": "Field_guardian",
+          "type": "textfield",
+          "key": "guardian",
+          "label": "Guardian",
+          "validate": {
+            "required": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "Page_summary",
+      "type": "page",
+      "label": "Summary",
+      "components": [
+        {
+          "id": "Field_comment",
+          "type": "textfield",
+          "key": "comment",
+          "label": "Comment",
+          "defaultValue": "none"
+        }
+      ]
+    }
+  ]
+}

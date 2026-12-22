@@ -25,7 +25,7 @@
       "description": "The schema version of a form",
       "type": "integer",
       "minimum": 1,
-      "maximum": 19
+      "maximum": 20
     },
     "executionPlatform": {
       "$id": "#/executionPlatform",
@@ -58,6 +58,29 @@
       "allOf": [
         {
           "$ref": "src/defs/examples/components.json"
+        },
+        {
+          "description": "If any root component is a page, all root components must be pages.",
+          "if": {
+            "contains": {
+              "properties": {
+                "type": {
+                  "const": "page"
+                }
+              },
+              "required": ["type"]
+            }
+          },
+          "then": {
+            "items": {
+              "properties": {
+                "type": {
+                  "const": "page"
+                }
+              },
+              "required": ["type"]
+            }
+          }
         }
       ]
     }

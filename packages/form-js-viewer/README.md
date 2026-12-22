@@ -104,6 +104,25 @@ const form = new Form({
 
 Check out [a full example](https://github.com/bpmn-io/form-js-examples).
 
+### Multi-page forms
+
+A form whose root holds only `page`s shows one page at a time. Pages hidden by a condition are skipped.
+
+Your application renders the navigation via the `paging` service:
+
+```javascript
+const paging = form.get('paging');
+
+// Back unless `isFirst`, Next unless `isLast`, Submit otherwise
+form.on('paging.changed', ({ isFirst, isLast }) => {
+  renderNavigation({ isFirst, isLast });
+});
+
+back.onclick = () => paging.previous();
+next.onclick = () => paging.next(); // validates the current page
+submit.onclick = () => form.submit();
+```
+
 ## Styling
 
 For proper styling include the `form-js.css` stylesheet and font used:
@@ -203,6 +222,10 @@ Fired off on form submission.
 ### `import.done :: { error, warnings }`
 
 Fired whenever a schema has finished importing, whether it succeeds or fails.
+
+### `paging.changed :: { page, pages, index, isFirst, isLast }`
+
+Fired whenever the current page or the included pages of a multi-page form change.
 
 ### Layouting events
 

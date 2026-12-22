@@ -6,6 +6,7 @@ All notable changes to [form-js](https://github.com/bpmn-io/form-js) are documen
 
 _**Note:** Yet to be released changes appear here._
 
+* `FEAT`: support multi-page forms ([#1551](https://github.com/bpmn-io/form-js/issues/1551))
 * `FEAT`: rework drag and drop in the editor: a ghost and a single insertion line show where a form field goes, without reflowing the form ([#1615](https://github.com/bpmn-io/form-js/pull/1615))
 * `FEAT`: show why a form field cannot be dropped somewhere ([#1615](https://github.com/bpmn-io/form-js/pull/1615))
 * `FEAT`: resize form fields together with their row neighbors, double click to reset to auto width ([#1615](https://github.com/bpmn-io/form-js/pull/1615))
@@ -16,6 +17,7 @@ _**Note:** Yet to be released changes appear here._
 * `FEAT`: select the next form field, the previous one or the parent when removing the selection; keep form fields selected when clicking them again ([#1615](https://github.com/bpmn-io/form-js/pull/1615))
 * `FEAT`: search palette entries like diagram-js, ranked by label, type and `search` keywords ([#1615](https://github.com/bpmn-io/form-js/pull/1615))
 * `DEPS`: drop `@bpmn-io/draggle` ([#1615](https://github.com/bpmn-io/form-js/pull/1615))
+* `DEPS`: bump schema version to `20`
 
 ### Breaking Changes
 
