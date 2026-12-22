@@ -120,6 +120,9 @@ npm run start:editor
 
 ## playground
 npm run start:playground
+
+## playground with a multi-page form
+npm run start:multi-page
 ```
 
 Refer to [`./e2e`](./e2e/README.md) to learn about our visual regression tests.

@@ -549,6 +549,23 @@
   border-color: transparent;
 }
 
+/*
+ * a page placed into a form without pages encloses its content (cf. EnclosingFrame),
+ * framed in the placement accent; the outline leaves the box of the page as is
+ */
+.fjs-editor-container .fjs-editor-unenclosed {
+  display: contents;
+}
+
+.fjs-editor-container .fjs-editor-enclosing-page {
+  pointer-events: none;
+}
+
+.fjs-editor-container .fjs-editor-field.fjs-editor-enclosing-page > .fjs-form-field-grouplike {
+  outline: 1px solid var(--color-editor-drop-line);
+  box-shadow: 0 0 0 1px var(--color-editor-drop-line);
+}
+
 .fjs-editor-container .fjs-editor-overlay,
 .fjs-editor-container .fjs-editor-popups {
   position: fixed;
