@@ -44,6 +44,7 @@ export function PlaygroundRoot(config) {
   const formViewerRef = useRef();
   const inputDataRef = useRef();
   const outputDataRef = useRef();
+  const previewModeRef = useRef('editable');
 
   const [showEmbed, setShowEmbed] = useState(false);
   const [schema, setSchema] = useState();
@@ -71,6 +72,7 @@ export function PlaygroundRoot(config) {
       container: viewerContainerRef.current,
       additionalModules: [...(additionalModules || []), ...(viewerAdditionalModules || [])],
       properties: {
+        ...getPreviewModeProperties(previewModeRef.current),
         ...(viewerProperties || {}),
         ariaLabel: 'Form Preview',
       },
@@ -237,6 +239,13 @@ export function PlaygroundRoot(config) {
     download(JSON.stringify(schema, null, '  '), 'form.json', 'text/json');
   }, [schema]);
 
+  const handlePreviewModeChange = useCallback((event) => {
+    const { readOnly, disabled } = getPreviewModeProperties((previewModeRef.current = event.currentTarget.value));
+
+    formViewerRef.current.setProperty('readOnly', readOnly);
+    formViewerRef.current.setProperty('disabled', disabled);
+  }, []);
+
   const hideEmbedModal = useCallback(() => {
     setShowEmbed(false);
   }, []);
@@ -272,6 +281,17 @@ export function PlaygroundRoot(config) {
           <div ref={editorContainerRef} class="fjs-pgl-form-container"></div>
         </Section>
         <Section name="Form Preview">
+          <Section.HeaderItem>
+            <select
+              class="fjs-pgl-select"
+              aria-label="Preview mode"
+              title="Preview mode"
+              onChange={handlePreviewModeChange}>
+              <option value="editable">Editable</option>
+              <option value="readOnly">Read-only</option>
+              <option value="disabled">Disabled</option>
+            </select>
+          </Section.HeaderItem>
           <div ref={viewerContainerRef} class="fjs-pgl-form-container"></div>
         </Section>
         <Section name="Form Input">
@@ -290,6 +310,10 @@ export function PlaygroundRoot(config) {
 
 function toString(obj) {
   return JSON.stringify(obj, null, '  ');
+}
+
+function getPreviewModeProperties(mode) {
+  return { readOnly: mode === 'readOnly', disabled: mode === 'disabled' };
 }
 
 function createDataEditorPlaceholder() {

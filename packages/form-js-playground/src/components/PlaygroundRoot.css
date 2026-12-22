@@ -221,7 +221,8 @@
   overflow: auto;
 }
 
-.fjs-pgl-button {
+.fjs-pgl-button,
+.fjs-pgl-select {
   color: var(--color-text);
   background-color: var(--bio-surface);
 
@@ -241,7 +242,8 @@
   padding: 7px 10px;
 }
 
-.fjs-pgl-button:hover {
+.fjs-pgl-button:hover,
+.fjs-pgl-select:hover {
   background-color: var(--color-button-hover);
 }
 
