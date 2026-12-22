@@ -6,9 +6,14 @@ All notable changes to [form-js](https://github.com/bpmn-io/form-js) are documen
 
 _**Note:** Yet to be released changes appear here._
 
+* `FEAT`: rework drag and drop in the editor: a ghost and a single insertion line show where a form field goes, without reflowing the form ([#1615](https://github.com/bpmn-io/form-js/pull/1615))
+* `FEAT`: show why a form field cannot be dropped somewhere ([#1615](https://github.com/bpmn-io/form-js/pull/1615))
+* `FEAT`: resize form fields together with their row neighbors, double click to reset to auto width ([#1615](https://github.com/bpmn-io/form-js/pull/1615))
+* `FEAT`: move the form field or delete it via a floating context pad on the selection ([#1615](https://github.com/bpmn-io/form-js/pull/1615))
 * `FEAT`: remove the selected form field on `Delete` / `Backspace` ([#1615](https://github.com/bpmn-io/form-js/pull/1615))
 * `FEAT`: select the next form field, the previous one or the parent when removing the selection; keep form fields selected when clicking them again ([#1615](https://github.com/bpmn-io/form-js/pull/1615))
 * `FEAT`: search palette entries like diagram-js, ranked by label, type and `search` keywords ([#1615](https://github.com/bpmn-io/form-js/pull/1615))
+* `DEPS`: drop `@bpmn-io/draggle` ([#1615](https://github.com/bpmn-io/form-js/pull/1615))
 
 ### Breaking Changes
 
@@ -28,6 +33,10 @@ _**Note:** Yet to be released changes appear here._
   modeling.removeFormField(formField);
   ```
 
+* Editor drag and drop no longer uses `@bpmn-io/draggle`. The `dragula.*` events are gone. The `drag.*` events change: `drag.start`, `drag.move`, `drag.end`, `drag.cancel` and `drag.cleanup` fire, with `{ context }`, for any drag. The `dragula.css` export is removed.
+* The `--color-dragula-*` CSS variables are renamed after what they style: `--color-dragula-border` to `--color-editor-drop-line`, `--color-dragula-mirror-background` to `--color-editor-ghost-background`, `--color-dragula-mirror-border` to `--color-editor-ghost-border` and `--color-dragula-error-border` to `--color-editor-error`. `--color-dragula-background` and `--color-dragula-error-background` are gone, as drop targets are no longer filled.
+* CSS classes that nothing needs anymore are gone: `fjs-editor-hovered` (use `:hover`), `fjs-resize-drag-preview`, `fjs-element-resizing-left` / `-right`, `fjs-field-preview*` (replaced by the ghost, `fjs-editor-ghost`), `fjs-error-drop`, `fjs-drop-container-*`, `fjs-drag-container`, `fjs-drag-copy`, `fjs-drag-move`, `fjs-drag-row-move`, `fjs-editor-form-root` and `gu-*`.
+* Context pad entries render their `icon` as a component and show no icon otherwise. Previously, the context pad ignored `icon` and always showed the delete icon; pass a component instead of a string such as `'delete'`.
 * Modeling commands no longer change the selection: adding or moving a form field does not select it, removing a form field does not select a neighbor, and undo / redo do not select either; removing the selected form field selects the form. User interactions select what they create, and `editorActions.trigger('removeSelection')` selects the next form field.
 * The selection never contains the form; `null` means the form is selected. `selection.changed` fires with `selection: null` instead of the form.
 * The `formLayoutValidator` service is removed; use `rules.check('formField.resize', { formField, columns })` instead.

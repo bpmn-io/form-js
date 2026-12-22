@@ -1,361 +1,319 @@
-import dragula from '@bpmn-io/draggle';
-
 import { isKey } from 'diagram-js/lib/features/keyboard/KeyboardUtil';
 
-import { set as setCursor } from '../../render/util/Cursor';
+const DEFAULT_THRESHOLD = 4;
 
-export const DRAG_CONTAINER_CLS = 'fjs-drag-container';
-export const DROP_CONTAINER_VERTICAL_CLS = 'fjs-drop-container-vertical';
-export const DROP_CONTAINER_HORIZONTAL_CLS = 'fjs-drop-container-horizontal';
-export const DRAG_MOVE_CLS = 'fjs-drag-move';
-export const DRAG_ROW_MOVE_CLS = 'fjs-drag-row-move';
-export const DRAG_COPY_CLS = 'fjs-drag-copy';
-export const DRAG_NO_DROP_CLS = 'fjs-no-drop';
-export const DRAG_NO_MOVE_CLS = 'fjs-no-move';
-export const ERROR_DROP_CLS = 'fjs-error-drop';
+const SCROLL_ZONE = 48;
 
 /**
- * @typedef { { id: String, components: Array<any> } } FormRow
- * @typedef { import('../modeling/Modeling').FormFieldPosition } FormFieldPosition
+ * @typedef { { x: number, y: number } } Point
+ *
+ * @typedef { {
+ *   data?: Object,
+ *   threshold?: number,
+ *   autoScroll?: boolean,
+ *   cursor?: string
+ * } } DragOptions
+ *
+ * `data` is available to all listeners via `context.data`.
+ *
+ * @typedef { {
+ *   prefix: string,
+ *   data: Object,
+ *   options: DragOptions,
+ *   start: Point,
+ *   pointer: Point,
+ *   active: boolean,
+ *   pointerId?: number,
+ *   raf?: number
+ * } } DragContext
  */
 
+/**
+ * The pointer lifecycle of drag interactions, e.g. moving or resizing form fields:
+ * a drag starts beyond a small threshold, does not click once completed,
+ * scrolls the form near its edges and is cancelled via escape.
+ *
+ * Fires, with `{ context }`, for a drag of the given prefix:
+ *
+ *   * `<prefix>.start` once the pointer moved beyond the threshold
+ *   * `<prefix>.move` on every pointer move and scroll
+ *   * `<prefix>.end` once the drag completes
+ *   * `<prefix>.cancel` once the drag is cancelled
+ *   * `<prefix>.cleanup` after any drag that started, completed or not
+ *
+ * Fires each of these as a generic `drag.<type>` event, too, for drags of any prefix.
+ */
 export class Dragging {
   /**
-   * @constructor
-   *
-   * @param { import('../../core/FormFieldRegistry').FormFieldRegistry } formFieldRegistry
-   * @param { import('../../core/FormLayouter').FormLayouter } formLayouter
-   * @param { import('../rules/Rules').Rules } rules
-   * @param { import('../../core/EventBus').EventBus } eventBus
-   * @param { import('../modeling/Modeling').Modeling } modeling
-   * @param { import('@bpmn-io/form-js-viewer').PathRegistry } pathRegistry
-   * @param { import('../selection/Selection').Selection } selection
+   * @param {import('../../core/EventBus').EventBus} eventBus
+   * @param { { container: Element } } renderConfig
    */
-  constructor(formFieldRegistry, formLayouter, rules, eventBus, modeling, pathRegistry, selection) {
-    this._formFieldRegistry = formFieldRegistry;
-    this._formLayouter = formLayouter;
-    this._rules = rules;
+  constructor(eventBus, renderConfig) {
     this._eventBus = eventBus;
-    this._modeling = modeling;
-    this._pathRegistry = pathRegistry;
-    this._selection = selection;
+    this._container = renderConfig.container;
+
+    /** @type {DragContext|null} */
+    this._context = null;
+
+    this._onPointerMove = this._onPointerMove.bind(this);
+    this._onPointerUp = this._onPointerUp.bind(this);
+    this._onKeyDown = this._onKeyDown.bind(this);
+    this._onScroll = this._onScroll.bind(this);
+    this._autoScroll = this._autoScroll.bind(this);
+
+    // a drag works on what it started with
+    eventBus.on(['commandStack.changed', 'detach', 'form.clear', 'form.destroy'], () => this.cancel());
   }
 
   /**
-   * Calculates the position of a drop within the target form field, given the dropped place.
+   * Prepare a drag; it starts once the pointer moves beyond the threshold.
    *
-   * @param { FormRow } targetRow
-   * @param { any } targetFormField
-   * @param { HTMLElement } sibling
-   * @returns { FormFieldPosition }
+   * @param {PointerEvent} event
+   * @param {string} prefix of the events fired, e.g. `move`
+   * @param {DragOptions} [options]
+   *
+   * @return {boolean} whether the drag got prepared
    */
-  getPosition(targetRow, targetFormField, sibling) {
-    /** @type HTMLElement */
-    const siblingFormFieldNode = sibling && sibling.querySelector('.fjs-element');
-    const siblingId = siblingFormFieldNode && siblingFormFieldNode.dataset.id;
-
-    const rows = this._formLayouter.getRows(targetFormField.id);
-
-    // (1) dropped in row => place before sibling or at the end of row
-    if (targetRow) {
-      const rowIndex = rows.findIndex((row) => row.id === targetRow.id);
-
-      const index = siblingId ? targetRow.components.indexOf(siblingId) : -1;
-
-      return { kind: 'column', rowIndex, index: index === -1 ? targetRow.components.length : index };
+  init(event, prefix, options = {}) {
+    if (event.button !== 0 || this._context) {
+      return false;
     }
 
-    // (2) dropped before existing row => place before
-    const siblingPosition = siblingId && this._formLayouter.getPosition(this._formFieldRegistry.get(siblingId));
+    const point = { x: event.clientX, y: event.clientY };
 
-    // (3) dropped as last row
-    return siblingPosition ? { kind: 'row', index: siblingPosition.rowIndex } : { kind: 'row' };
-  }
+    this._context = {
+      prefix,
+      data: options.data || {},
+      options,
+      start: point,
+      pointer: point,
+      active: false,
 
-  validateDrop(element, target) {
-    const formFieldNode = element.querySelector('.fjs-element');
-
-    if (!formFieldNode) {
-      return;
-    }
-
-    const formField = this._formFieldRegistry.get(formFieldNode.dataset.id);
-
-    if (!formField) {
-      return 'No associated form field in the registry';
-    }
-
-    // (1) check target is a valid parent
-    const targetParentId = isRow(target) ? getFormParent(target).dataset.id : target.dataset.id;
-
-    if (!targetParentId) {
-      return 'Drop is not a valid target';
-    }
-
-    // (2) check rules
-    const targetRow = isRow(target) ? this._formLayouter.getRow(target.dataset.rowId) : null;
-
-    const targetFormField = this._formFieldRegistry.get(targetParentId);
-
-    const { allowed, reason } = this._rules.check('formFields.move', {
-      formFields: [formField],
-      target: targetFormField,
-      position: this.getPosition(targetRow, targetFormField, null),
-    });
-
-    if (!allowed) {
-      return reason;
-    }
-  }
-
-  moveField(element, targetFormField, position) {
-    const formFieldNode = element.querySelector('.fjs-element');
-    const formField = this._formFieldRegistry.get(formFieldNode.dataset.id);
-
-    this._modeling.moveFormField(formField, targetFormField, position);
-
-    this._selection.set(formField);
-  }
-
-  createNewField(element, targetFormField, position) {
-    const type = element.dataset.fieldType;
-
-    const formField = this._modeling.addFormField({ type }, targetFormField, position);
-
-    this._selection.set(formField);
-  }
-
-  handleRowDrop(el, target, source, sibling) {
-    const targetFormField = this._formFieldRegistry.get(target.dataset.id);
-    const rowNode = el.querySelector('.fjs-layout-row');
-    const row = this._formLayouter.getRow(rowNode.dataset.rowId);
-
-    const [first, ...others] = row.components.map((id) => this._formFieldRegistry.get(id));
-
-    // move the first field of the row before the sibling row, the others next to it
-    this._modeling.moveFormField(first, targetFormField, this.getPosition(null, targetFormField, sibling));
-
-    others.forEach((formField, index) => {
-      const { rowIndex } = this._formLayouter.getPosition(first);
-
-      this._modeling.moveFormField(formField, targetFormField, { kind: 'column', rowIndex, index: index + 1 });
-    });
-  }
-
-  handleElementDrop(el, target, source, sibling, drake) {
-    // (1) detect drop target
-    const targetFormField = this._formFieldRegistry.get(getFormParent(target).dataset.id);
-
-    let targetRow;
-
-    // (2.1) dropped in existing row
-    if (isRow(target)) {
-      targetRow = this._formLayouter.getRow(target.dataset.rowId);
-    }
-
-    // (2.2) revert dragula's DOM change; Preact re-renders from the schema instead
-    drake.cancel(true);
-
-    // (2.3) reject invalid drops — no schema change
-    const validationError = this.validateDrop(el, target);
-
-    if (validationError) {
-      return;
-    }
-
-    // (3) detect where to drop field
-    const position = this.getPosition(targetRow, targetFormField, sibling);
-
-    // (4) create new field or move existing
-    if (isPalette(source)) {
-      this.createNewField(el, targetFormField, position);
-    } else {
-      this.moveField(el, targetFormField, position);
-    }
-  }
-
-  /**
-   * @param { { container: Array<string>, direction: string, mirrorContainer: string } } options
-   */
-  createDragulaInstance(options) {
-    const { container, mirrorContainer } = options || {};
-
-    let dragulaOptions = {
-      direction: function (el, target) {
-        if (isRow(target)) {
-          return 'horizontal';
-        }
-
-        return 'vertical';
-      },
-      mirrorContainer,
-      isContainer(el) {
-        return container.some((cls) => el.classList.contains(cls));
-      },
-      moves(el, source, handle) {
-        return (
-          !handle.classList.contains(DRAG_NO_MOVE_CLS) &&
-          (el.classList.contains(DRAG_MOVE_CLS) ||
-            el.classList.contains(DRAG_COPY_CLS) ||
-            el.classList.contains(DRAG_ROW_MOVE_CLS))
-        );
-      },
-      copy(el) {
-        return el.classList.contains(DRAG_COPY_CLS);
-      },
-
-      accepts: (el, target) => {
-        unsetDropNotAllowed(target);
-
-        // allow dropping rows only between rows
-        if (el.classList.contains(DRAG_ROW_MOVE_CLS)) {
-          return !target.classList.contains(DROP_CONTAINER_HORIZONTAL_CLS);
-        }
-
-        // validate field drop
-        const validationError = this.validateDrop(el, target);
-
-        if (validationError) {
-          // set error feedback to row
-          setDropNotAllowed(target);
-        }
-
-        return !target.classList.contains(DRAG_NO_DROP_CLS);
-      },
-
-      transformOffset: (offset, event, element) => {
-        if (element.classList.contains(DRAG_ROW_MOVE_CLS)) {
-          const rowOffset = {
-            x: -5,
-            y: -60,
-          };
-
-          return {
-            left: event.clientX + rowOffset.x,
-            top: event.clientY + rowOffset.y,
-          };
-        }
-
-        if (element.classList.contains(DRAG_MOVE_CLS)) {
-          const iconOffset = {
-            x: -5,
-            y: -15,
-          };
-
-          return {
-            left: event.clientX + iconOffset.x,
-            top: event.clientY + iconOffset.y,
-          };
-        }
-
-        return offset;
-      },
-
-      slideFactorX: 10,
-      slideFactorY: 5,
+      // a drag follows the pointer that started it
+      pointerId: event.pointerId,
     };
 
-    const dragulaInstance = dragula(dragulaOptions);
+    document.addEventListener('pointermove', this._onPointerMove);
+    document.addEventListener('pointerup', this._onPointerUp);
+    document.addEventListener('pointercancel', this._onPointerUp);
+    document.addEventListener('keydown', this._onKeyDown, true);
 
-    // bind life cycle events
-    dragulaInstance.on('drag', (element, source) => {
-      this.emit('drag.start', { element, source });
-    });
+    if (getThreshold(options) === 0) {
+      this._start();
+    }
 
-    dragulaInstance.on('dragend', (element) => {
-      this.emit('drag.end', { element });
-    });
+    return true;
+  }
 
-    dragulaInstance.on('drop', (element, target, source, sibling) => {
-      this.emit('drag.drop', { element, target, source, sibling });
-    });
+  /**
+   * @return {boolean} whether a drag is in progress
+   */
+  isActive() {
+    return !!(this._context && this._context.active);
+  }
 
-    dragulaInstance.on('over', (element, container, source) => {
-      this.emit('drag.hover', { element, container, source });
-    });
+  /**
+   * @return {DragContext|null}
+   */
+  getContext() {
+    return this._context;
+  }
 
-    dragulaInstance.on('out', (element, container, source) => {
-      this.emit('drag.out', { element, container, source });
-    });
+  /**
+   * Cancel the current drag, if any.
+   */
+  cancel() {
+    if (this._context) {
+      this._end();
+    }
+  }
 
-    dragulaInstance.on('cancel', (element, container, source) => {
-      this.emit('drag.cancel', { element, container, source });
-    });
+  _onPointerMove(event) {
+    const context = this._context;
 
-    dragulaInstance.on('drop', (el, target, source, sibling) => {
-      if (!target) {
-        dragulaInstance.remove();
+    if (isOtherPointer(context, event)) {
+      return;
+    }
+
+    context.pointer = { x: event.clientX, y: event.clientY };
+
+    if (!context.active) {
+      const { start, pointer } = context;
+
+      if (Math.hypot(pointer.x - start.x, pointer.y - start.y) < getThreshold(context.options)) {
         return;
       }
 
-      // (1) handle row drop
-      if (isDragRow(el)) {
-        this.handleRowDrop(el, target, source, sibling);
-      } else {
-        // (2) handle form field drop
-        this.handleElementDrop(el, target, source, sibling, dragulaInstance);
-      }
-    });
+      this._start();
+    }
 
-    // cancel active drag operation if the user presses ESC
-    const cancelOnEscape = (event) => {
-      if (isKey('Escape', event)) {
-        dragulaInstance.cancel(true);
-      }
-    };
+    event.preventDefault();
 
-    dragulaInstance.on('drag', () => {
-      document.addEventListener('keyup', cancelOnEscape);
-    });
-
-    dragulaInstance.on('dragend', () => {
-      document.removeEventListener('keyup', cancelOnEscape);
-    });
-
-    this.emit('dragula.created', dragulaInstance);
-
-    return dragulaInstance;
+    this._move();
   }
 
-  emit(event, context) {
-    this._eventBus.fire(event, context);
+  _onPointerUp(event) {
+    const context = this._context;
+
+    if (isOtherPointer(context, event)) {
+      return;
+    }
+
+    if (!context.active || event.type === 'pointercancel') {
+      return this._end();
+    }
+
+    // a drag does not click
+    document.addEventListener('click', preventClick, true);
+    setTimeout(() => document.removeEventListener('click', preventClick, true));
+
+    this._end(true);
+  }
+
+  _onKeyDown(event) {
+    if (!isKey(['Escape', 'Esc'], event)) {
+      return;
+    }
+
+    if (this.isActive()) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+
+    this._end();
+  }
+
+  _onScroll() {
+    if (this.isActive()) {
+      this._move();
+    }
+  }
+
+  _start() {
+    const context = this._context;
+    const { options } = context;
+
+    context.active = true;
+
+    const selection = window.getSelection();
+
+    if (selection) {
+      selection.removeAllRanges();
+    }
+
+    if (options.cursor) {
+      document.body.classList.add(options.cursor);
+    }
+
+    window.addEventListener('scroll', this._onScroll, true);
+
+    this._fire('start');
+
+    if (options.autoScroll) {
+      context.raf = requestAnimationFrame(this._autoScroll);
+    }
+
+    this._move();
+  }
+
+  _move() {
+    this._fire('move');
+  }
+
+  /**
+   * @param {string} type
+   * @param {DragContext} [context]
+   */
+  _fire(type, context = this._context) {
+    this._eventBus.fire(`drag.${type}`, { context });
+
+    this._eventBus.fire(`${context.prefix}.${type}`, { context });
+  }
+
+  _autoScroll() {
+    const context = this._context;
+
+    if (!context || !context.active) {
+      return;
+    }
+
+    const scrollContainer = this._container.querySelector('.fjs-form-container');
+
+    if (scrollContainer) {
+      const bounds = scrollContainer.getBoundingClientRect();
+
+      const { x, y } = context.pointer;
+
+      let dy = 0;
+
+      if (x > bounds.left && x < bounds.right) {
+        if (y < bounds.top + SCROLL_ZONE) {
+          dy = -(bounds.top + SCROLL_ZONE - y) / 3;
+        } else if (y > bounds.bottom - SCROLL_ZONE) {
+          dy = (y - bounds.bottom + SCROLL_ZONE) / 3;
+        }
+      }
+
+      if (dy) {
+        scrollContainer.scrollTop += dy;
+      }
+    }
+
+    context.raf = requestAnimationFrame(this._autoScroll);
+  }
+
+  /**
+   * @param {boolean} [complete=false]
+   */
+  _end(complete = false) {
+    const context = this._context;
+
+    this._context = null;
+
+    document.removeEventListener('pointermove', this._onPointerMove);
+    document.removeEventListener('pointerup', this._onPointerUp);
+    document.removeEventListener('pointercancel', this._onPointerUp);
+    document.removeEventListener('keydown', this._onKeyDown, true);
+
+    if (!context || !context.active) {
+      return;
+    }
+
+    const { options } = context;
+
+    cancelAnimationFrame(context.raf);
+
+    window.removeEventListener('scroll', this._onScroll, true);
+
+    if (options.cursor) {
+      document.body.classList.remove(options.cursor);
+    }
+
+    this._fire(complete ? 'end' : 'cancel', context);
+
+    this._fire('cleanup', context);
   }
 }
 
-Dragging.$inject = [
-  'formFieldRegistry',
-  'formLayouter',
-  'rules',
-  'eventBus',
-  'modeling',
-  'pathRegistry',
-  'selection',
-];
+Dragging.$inject = ['eventBus', 'config.renderer'];
 
-// helper //////////
+// helpers //////////
 
-function isRow(node) {
-  return node.classList.contains('fjs-layout-row');
+function getThreshold(options) {
+  return 'threshold' in options ? options.threshold : DEFAULT_THRESHOLD;
 }
 
-function isDragRow(node) {
-  return node.classList.contains(DRAG_ROW_MOVE_CLS);
+function preventClick(event) {
+  event.preventDefault();
+  event.stopPropagation();
 }
 
-function isPalette(node) {
-  return node.classList.contains('fjs-palette-fields');
-}
-
-function getFormParent(node) {
-  return node.closest('.fjs-element');
-}
-
-function setDropNotAllowed(node) {
-  node.classList.add(ERROR_DROP_CLS);
-  setCursor('not-allowed');
-}
-
-function unsetDropNotAllowed(node) {
-  node.classList.remove(ERROR_DROP_CLS);
-  setCursor('grabbing');
+/**
+ * @param {DragContext} context
+ * @param {PointerEvent} event
+ *
+ * @return {boolean}
+ */
+function isOtherPointer(context, event) {
+  return context.pointerId !== undefined && event.pointerId !== context.pointerId;
 }

@@ -1,0 +1,70 @@
+import { useEffect } from 'preact/hooks';
+
+import { useService } from '../hooks/useService';
+
+import { MoveIcon } from './icons';
+
+/**
+ * The actions of the selected form field: a grip to move it,
+ * add actions and other actions, such as delete.
+ *
+ * The grip moves form fields on touch, where dragging a form field scrolls.
+ */
+export function ContextPad(props) {
+  const { field } = props;
+
+  const formFieldContextActions = useService('formFieldContextActions');
+  const formFieldDragging = useService('formFieldDragging');
+  const placementPreview = useService('placementPreview');
+  const translate = useService('translate');
+
+  // no line stays behind if the pad goes away while an entry is hovered
+  useEffect(() => () => placementPreview.clear('contextPad'), [placementPreview]);
+
+  const entries = Object.entries(formFieldContextActions.getEntries(field)).filter(
+    ([, entry]) => entry.group !== 'morph',
+  );
+
+  const addEntries = entries.filter(([, entry]) => entry.group === 'add');
+  const otherEntries = entries.filter(([, entry]) => entry.group !== 'add');
+
+  const renderEntry = ([id, entry]) => {
+    const Icon = entry.icon;
+
+    const { target } = entry;
+
+    return (
+      <button
+        key={id}
+        type="button"
+        class="fjs-context-pad-item"
+        data-action={id}
+        title={entry.title}
+        aria-label={entry.title}
+        disabled={entry.disabled}
+        onClick={entry.action}
+        onMouseEnter={target ? () => placementPreview.show('contextPad', target) : undefined}
+        onMouseLeave={target ? () => placementPreview.clear('contextPad') : undefined}>
+        {typeof Icon === 'function' ? <Icon aria-hidden="true" /> : null}
+      </button>
+    );
+  };
+
+  return (
+    <div
+      class="fjs-context-pad"
+      role="toolbar"
+      onPointerDown={(event) => event.stopPropagation()}
+      onClick={(event) => event.stopPropagation()}>
+      <span
+        class="fjs-context-pad-item fjs-context-pad-grip"
+        title={translate('Drag to move')}
+        onPointerDown={(event) => formFieldDragging.startMove(event, field)}>
+        <MoveIcon aria-hidden="true" />
+      </span>
+      {addEntries.map(renderEntry)}
+      {addEntries.length && otherEntries.length ? <span class="fjs-context-pad-separator" /> : null}
+      {otherEntries.map(renderEntry)}
+    </div>
+  );
+}

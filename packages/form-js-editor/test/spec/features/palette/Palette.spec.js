@@ -320,6 +320,42 @@ describe('palette', function () {
     });
   });
 
+  describe('dragging', function () {
+    it('should start dragging on pointer down', function () {
+      // given
+      const startCreate = sinon.spy();
+
+      const result = createPalette({
+        container,
+        services: {
+          formFieldDragging: { startCreate },
+        },
+      });
+
+      const entry = result.container.querySelector('[data-field-type="textfield"]');
+
+      // when
+      fireEvent.pointerDown(entry);
+
+      // then
+      expect(startCreate).to.have.been.calledOnce;
+      expect(startCreate.args[0][1]).to.eql('textfield');
+    });
+
+    it('should prevent native drag', function () {
+      // given
+      const result = createPalette({ container });
+
+      const entry = result.container.querySelector('[data-field-type="textfield"]');
+
+      // when
+      const notCancelled = fireEvent.dragStart(entry);
+
+      // then
+      expect(notCancelled).to.be.false;
+    });
+  });
+
   describe('keyboard support', function () {
     it('should add entry on ENTER', async function () {
       // given
