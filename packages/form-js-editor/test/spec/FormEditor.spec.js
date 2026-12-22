@@ -81,6 +81,61 @@ describe('FormEditor', function () {
     expect(formEditor.get('formFieldRegistry').getAll()).to.have.length(8);
   });
 
+  describe('pages', function () {
+    const pagedSchema = {
+      type: 'default',
+      components: [
+        { id: 'Page_1', type: 'page', label: 'Person', components: [] },
+        { id: 'Page_2', type: 'page', components: [] },
+      ],
+    };
+
+    const getPageLabels = () =>
+      [...container.querySelectorAll('.fjs-form-field-page > label')].map(({ textContent }) => textContent.trim());
+
+    it('should show page position and label', async function () {
+      // when
+      await bootstrapFormEditor({ container, schema: pagedSchema });
+
+      // then
+      expect(getPageLabels()).to.eql(['Page 1 · Person', 'Page 2']);
+    });
+
+    it('should keep the selection when toggling Multi-page', async function () {
+      // given
+      await bootstrapFormEditor({
+        container,
+        schema: {
+          type: 'default',
+          components: [{ id: 'Textfield_1', type: 'textfield', key: 'one' }],
+        },
+      });
+
+      const selection = formEditor.get('selection');
+      const form = formEditor.get('formFieldRegistry').getForm();
+
+      const getToggle = () => container.querySelector('input[name="paging"]');
+
+      await act(() => selection.set(null));
+
+      // when
+      await act(() => fireEvent.click(getToggle()));
+
+      // then
+      expect(form.components[0].type).to.eql('page');
+      expect(selection.get()).to.be.null;
+      expect(getToggle()).to.exist;
+
+      // when
+      await act(() => fireEvent.click(getToggle()));
+
+      // then
+      expect(form.components[0].id).to.eql('Textfield_1');
+      expect(selection.get()).to.be.null;
+      expect(getToggle()).to.exist;
+    });
+  });
+
   it('should render compact', async function () {
     // when
     await bootstrapFormEditor({
@@ -1501,6 +1556,384 @@ describe('FormEditor', function () {
       expect(getComponentIds(formEditor).indexOf(selected.id)).to.equal(
         getComponentIds(formEditor).indexOf('Datetime_1') + 1,
       );
+    });
+
+    describe('pages', function () {
+      const singlePageSchema = {
+        id: 'Form_1',
+        type: 'default',
+        components: [
+          { id: 'Textfield_1', type: 'textfield', key: 'name', layout: { row: 'Row_1' } },
+          { id: 'Textfield_2', type: 'textfield', key: 'email', layout: { row: 'Row_2' } },
+          { id: 'Textfield_3', type: 'textfield', key: 'phone', layout: { row: 'Row_2' } },
+        ],
+      };
+
+      const pagedSchema = {
+        id: 'Form_1',
+        type: 'default',
+        components: [
+          { id: 'Page_1', type: 'page', components: [{ id: 'Textfield_1', type: 'textfield', key: 'name' }] },
+          { id: 'Page_2', type: 'page', components: [{ id: 'Textfield_2', type: 'textfield', key: 'email' }] },
+        ],
+      };
+
+      const getPageEntry = () => container.querySelector('.fjs-palette-field[data-field-type="page"]');
+
+      const round = ({ left, top, right, bottom }) => [left, top, right, bottom].map(Math.round);
+
+      const getInputs = () =>
+        ['Textfield_1', 'Textfield_2', 'Textfield_3'].map((id) =>
+          round(getFieldNode(id).querySelector('input').getBoundingClientRect()),
+        );
+
+      /**
+       * @param {Element} frame
+       */
+      function getLayout(frame) {
+        const label = frame.querySelector(':scope > label');
+
+        return {
+          frame: round(frame.getBoundingClientRect()),
+          label: { text: label.textContent, bounds: round(label.getBoundingClientRect()) },
+          inputs: getInputs(),
+        };
+      }
+
+      /**
+       * @return the page the preview shows, if any
+       */
+      function getEnclosePreview() {
+        return container.querySelector('.fjs-editor-enclosing-page > .fjs-form-field-grouplike');
+      }
+
+      function expectAccent(frame) {
+        const accent = getComputedStyle(container.querySelector('.fjs-editor-container')).getPropertyValue(
+          '--color-editor-drop-line',
+        );
+
+        const probe = document.createElement('div');
+        probe.style.color = accent;
+        container.appendChild(probe);
+
+        const color = getComputedStyle(probe).color;
+
+        probe.remove();
+
+        expect(getComputedStyle(frame).outlineColor).to.equal(color);
+      }
+
+      it('should preview enclosing form content', async function () {
+        // given
+        await bootstrapFormEditor({ schema: singlePageSchema, container });
+
+        // when
+        startDrag(getPageEntry());
+        await act(() => moveDrag(center(getFieldNode('Textfield_2'))));
+
+        // then
+        const preview = getEnclosePreview();
+
+        expect(preview).to.exist;
+        expectAccent(preview);
+
+        // the form content, in the page
+        expect(preview.querySelectorAll('.fjs-editor-field[data-id^="Textfield"]')).to.have.length(3);
+
+        // enclosing in place of a line
+        expect(container.querySelector('.fjs-editor-drop-line')).not.to.exist;
+        expect(getComputedStyle(container.querySelector('.fjs-editor-ghost')).display).not.to.equal('none');
+
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+      });
+
+      it('should enclose form content as previewed', async function () {
+        // given
+        await bootstrapFormEditor({ schema: singlePageSchema, container });
+
+        startDrag(getPageEntry());
+        await act(() => moveDrag(center(getFieldNode('Textfield_2'))));
+
+        const preview = getLayout(getEnclosePreview());
+
+        // when
+        await act(() => endDrag(center(getFieldNode('Textfield_2'))));
+
+        // then
+        const [page, ...rest] = formEditor.getSchema().components;
+
+        expect(rest).to.be.empty;
+        expect(page.type).to.equal('page');
+        expect(page.components.map(({ id }) => id)).to.eql(['Textfield_1', 'Textfield_2', 'Textfield_3']);
+
+        await waitFor(() => expect(getFieldNode(page.id)).to.exist);
+
+        expect(getEnclosePreview()).not.to.exist;
+
+        // preview shows the page as created
+        expect(preview).to.eql(getLayout(getFieldNode(page.id).querySelector('.fjs-form-field-grouplike')));
+      });
+
+      it('should keep enclosed form content in place, partly scrolled out of view', async function () {
+        // given
+        await bootstrapFormEditor({ schema: singlePageSchema, container });
+
+        const scrollContainer = container.querySelector('.fjs-form-container');
+
+        startDrag(getPageEntry());
+        await act(() => moveDrag(center(getFieldNode('Textfield_1'))));
+
+        const { bottom } = getEnclosePreview().getBoundingClientRect();
+
+        // cut off the bottom of the page
+        container.style.height = `${container.clientHeight - (scrollContainer.getBoundingClientRect().bottom - bottom) - 20}px`;
+
+        const preview = getLayout(getEnclosePreview());
+
+        // assume
+        expect(getEnclosePreview().getBoundingClientRect().bottom).to.be.above(
+          scrollContainer.getBoundingClientRect().bottom,
+        );
+
+        // when
+        await act(() => endDrag(center(getFieldNode('Textfield_1'))));
+
+        // then
+        const [page] = formEditor.getSchema().components;
+
+        await waitFor(() => expect(getFieldNode(page.id)).to.exist);
+
+        expect(formEditor.get('selection').get().id).to.equal(page.id);
+        expect(scrollContainer.scrollTop).to.equal(0);
+        expect(getLayout(getFieldNode(page.id).querySelector('.fjs-form-field-grouplike'))).to.eql(preview);
+      });
+
+      it('should keep selected form field, partly scrolled out of view, while previewing', async function () {
+        // given
+        await bootstrapFormEditor({ schema: singlePageSchema, container });
+
+        const scrollContainer = container.querySelector('.fjs-form-container');
+
+        await act(() => formEditor.get('selection').set(formEditor.get('formFieldRegistry').get('Textfield_3')));
+
+        const field = getFieldNode('Textfield_3');
+
+        // cut off the bottom of the selected form field
+        container.style.height = `${container.clientHeight - (scrollContainer.getBoundingClientRect().bottom - field.getBoundingClientRect().bottom) - 20}px`;
+
+        const scrollTop = scrollContainer.scrollTop;
+
+        // assume
+        expect(field.getBoundingClientRect().bottom).to.be.above(scrollContainer.getBoundingClientRect().bottom);
+        expect(document.activeElement).to.equal(field);
+
+        // when
+        startDrag(getPageEntry());
+        await act(() => moveDrag(center(getFieldNode('Textfield_1'))));
+
+        // then
+        expect(getEnclosePreview()).to.exist;
+        expect(getFieldNode('Textfield_3')).to.equal(field);
+        expect(document.activeElement).to.equal(field);
+        expect(scrollContainer.scrollTop).to.equal(scrollTop);
+
+        // when
+        await act(() =>
+          document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })),
+        );
+
+        endDrag();
+
+        // then
+        expect(getEnclosePreview()).not.to.exist;
+        expect(getFieldNode('Textfield_3')).to.equal(field);
+        expect(document.activeElement).to.equal(field);
+        expect(scrollContainer.scrollTop).to.equal(scrollTop);
+      });
+
+      it('should cancel on <Escape>', async function () {
+        // given
+        await bootstrapFormEditor({ schema: singlePageSchema, container });
+
+        startDrag(getPageEntry());
+        await act(() => moveDrag(center(getFieldNode('Textfield_2'))));
+
+        // when
+        await act(() =>
+          document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })),
+        );
+
+        endDrag();
+
+        // then
+        expect(getEnclosePreview()).not.to.exist;
+        expect(formEditor.get('commandStack').canUndo()).to.be.false;
+        expect(getComponentIds(formEditor)).to.eql(['Textfield_1', 'Textfield_2', 'Textfield_3']);
+      });
+
+      it('should cancel when dropped elsewhere', async function () {
+        // given
+        await bootstrapFormEditor({ schema: singlePageSchema, container });
+
+        startDrag(getPageEntry());
+        await act(() => moveDrag(center(getFieldNode('Textfield_2'))));
+
+        // when
+        await act(() => moveDrag(center(getPageEntry())));
+        await act(() => endDrag(center(getPageEntry())));
+
+        // then
+        expect(getEnclosePreview()).not.to.exist;
+        expect(formEditor.get('commandStack').canUndo()).to.be.false;
+        expect(getComponentIds(formEditor)).to.eql(['Textfield_1', 'Textfield_2', 'Textfield_3']);
+      });
+
+      it('should place page before page, hovering its content', async function () {
+        // given
+        await bootstrapFormEditor({ schema: pagedSchema, container });
+
+        const input = getFieldNode('Textfield_1').getBoundingClientRect();
+
+        // when
+        startDrag(getPageEntry());
+        moveDrag({ clientX: input.left + 10, clientY: input.top + 10 });
+
+        // then
+        // not into the page, but next to it
+        expect(getEnclosePreview()).not.to.exist;
+        expect(container.querySelector('.fjs-editor-drop-line')).to.exist;
+        expect(container.querySelector('.fjs-editor-drop-line-error')).not.to.exist;
+
+        // when
+        endDrag({ clientX: input.left + 10, clientY: input.top + 10 });
+
+        // then
+
+        const ids = getComponentIds(formEditor);
+
+        expect(ids).to.have.length(3);
+        expect(ids.slice(1)).to.eql(['Page_1', 'Page_2']);
+      });
+
+      it('should place page after page, hovering its content', async function () {
+        // given
+        await bootstrapFormEditor({ schema: pagedSchema, container });
+
+        // when
+        drag(getPageEntry(), below(getFieldNode('Textfield_2')));
+
+        // then
+        const ids = getComponentIds(formEditor);
+
+        expect(ids).to.have.length(3);
+        expect(ids.slice(0, 2)).to.eql(['Page_1', 'Page_2']);
+      });
+
+      it('should NOT add form field on palette keyboard activation', async function () {
+        // given
+        await bootstrapFormEditor({ schema: pagedSchema, container });
+
+        const selection = formEditor.get('selection');
+
+        selection.set(formEditor.get('formFieldRegistry').get('Textfield_1'));
+
+        const paletteEntry = container.querySelector('.fjs-palette-field[data-field-type="textfield"]');
+
+        // when
+        // activated via <Enter> or <Space>
+        dispatchMouseEvent(paletteEntry, 'click', { detail: 0 });
+
+        // then
+        // the end of a multi-page form only takes pages
+        expect(formEditor.get('commandStack').canUndo()).to.be.false;
+        expect(selection.get()).to.include({ id: 'Textfield_1' });
+      });
+
+      it('should add page on palette keyboard activation', async function () {
+        // given
+        await bootstrapFormEditor({ schema: pagedSchema, container });
+
+        // when
+        dispatchMouseEvent(getPageEntry(), 'click', { detail: 0 });
+
+        // then
+        const selected = formEditor.get('selection').get();
+
+        expect(selected).to.include({ type: 'page' });
+        expect(getComponentIds(formEditor).slice(0, 3)).to.eql(['Page_1', 'Page_2', selected.id]);
+      });
+
+      it('should NOT add form field below last page', async function () {
+        // given
+        await bootstrapFormEditor({ schema: pagedSchema, container });
+
+        const lastPage = getFieldNode('Page_2').getBoundingClientRect();
+        const position = { clientX: lastPage.left + lastPage.width / 2, clientY: lastPage.bottom + 20 };
+
+        // when
+        startDrag(container.querySelector('.fjs-palette-field[data-field-type="textfield"]'));
+        moveDrag(position);
+
+        // then
+        expect(container.querySelector('.fjs-editor-drop-line-error')).to.exist;
+
+        // when
+        endDrag(position);
+
+        // then
+        expect(formEditor.get('commandStack').canUndo()).to.be.false;
+      });
+
+      it('should NOT add form field between pages', async function () {
+        // given
+        await bootstrapFormEditor({ schema: pagedSchema, container });
+
+        const firstPage = getFieldNode('Page_1').getBoundingClientRect();
+
+        // when
+        drag(container.querySelector('.fjs-palette-field[data-field-type="textfield"]'), {
+          clientX: firstPage.left + firstPage.width / 2,
+          clientY: firstPage.bottom + 1,
+        });
+
+        // then
+        expect(formEditor.get('commandStack').canUndo()).to.be.false;
+      });
+
+      describe('context pad', function () {
+        async function openTypePicker(id, action) {
+          const formFieldRegistry = formEditor.get('formFieldRegistry');
+
+          await act(() => formEditor.get('selection').set(formFieldRegistry.get(id)));
+
+          await act(() => fireEvent.click(container.querySelector(`.fjs-context-pad-item[data-action="${action}"]`)));
+        }
+
+        const getTypeEntry = (type) => container.querySelector(`.fjs-editor-type-picker [data-field-type="${type}"]`);
+
+        it('should NOT offer page below form field', async function () {
+          // given
+          await bootstrapFormEditor({ schema: singlePageSchema, container });
+
+          // when
+          await openTypePicker('Textfield_1', 'add-below');
+
+          // then
+          expect(getTypeEntry('textfield')).to.exist;
+          expect(getTypeEntry('page')).not.to.exist;
+        });
+
+        it('should offer page below page', async function () {
+          // given
+          await bootstrapFormEditor({ schema: pagedSchema, container });
+
+          // when
+          await openTypePicker('Page_1', 'add-below');
+
+          // then
+          expect(getTypeEntry('page')).to.exist;
+        });
+      });
     });
 
     describe('palette click', function () {
