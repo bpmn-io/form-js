@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
+import { useCallback, useMemo, useRef, useState } from 'preact/hooks';
+
+import search from 'diagram-js/lib/features/search/search';
 
 import { useService } from '../../../render/hooks';
 import { sanitizeImageSource } from '@bpmn-io/form-js-viewer';
@@ -14,6 +16,7 @@ import { PaletteEntry } from './PaletteEntry';
  *  label: string,
  *  type: string,
  *  group: ('basic-input'|'selection'|'presentation'|'action'),
+ *  search?: string[],
  *  icon: preact.FunctionalComponent,
  *  iconUrl: string
  * } } PaletteEntry
@@ -46,42 +49,22 @@ export function Palette(props) {
   const formFields = useService('formFields');
   const translate = useService('translate');
 
-  const initialPaletteEntries = useRef(collectPaletteEntries(formFields));
-
-  const [paletteEntries, setPaletteEntries] = useState(initialPaletteEntries.current);
+  const paletteEntries = useRef(collectPaletteEntries(formFields)).current;
 
   const [searchTerm, setSearchTerm] = useState('');
 
   /** @type {import("preact").RefObject<HTMLInputElement>} */
   const inputRef = useRef();
 
-  const groups = groupEntries(paletteEntries);
+  const groups = useMemo(() => {
+    if (!searchTerm.trim()) {
+      return groupEntries(paletteEntries);
+    }
 
-  const simplifyString = useCallback((str) => {
-    return str.toLowerCase().replace(/\s+/g, '');
-  }, []);
+    const entries = searchEntries(paletteEntries, searchTerm, translate);
 
-  const filter = useCallback(
-    (entry) => {
-      const simplifiedSearchTerm = simplifyString(searchTerm);
-
-      if (!simplifiedSearchTerm) {
-        return true;
-      }
-
-      const simplifiedEntryLabel = simplifyString(translate(entry.label));
-      const simplifiedEntryType = simplifyString(entry.type);
-
-      return simplifiedEntryLabel.includes(simplifiedSearchTerm) || simplifiedEntryType.includes(simplifiedSearchTerm);
-    },
-    [searchTerm, simplifyString, translate],
-  );
-
-  // filter entries on search change
-  useEffect(() => {
-    const entries = initialPaletteEntries.current.filter(filter);
-    setPaletteEntries(entries);
-  }, [filter, searchTerm]);
+    return entries.length ? [{ id: 'search-results', entries }] : [];
+  }, [paletteEntries, searchTerm, translate]);
 
   const handleInput = useCallback(
     (event) => {
@@ -128,7 +111,7 @@ export function Palette(props) {
       <div class="fjs-palette-entries">
         {groups.map(({ label, entries, id }) => (
           <div class="fjs-palette-group" data-group-id={id} key={id}>
-            <span class="fjs-palette-group-title">{translate(label)}</span>
+            {label && <span class="fjs-palette-group-title">{translate(label)}</span>}
             <div class="fjs-palette-fields fjs-drag-container fjs-no-drop">
               {entries.map((entry) => {
                 return <PaletteEntry key={entry.type} getPaletteIcon={getPaletteIcon} {...entry} />;
@@ -148,6 +131,28 @@ export function Palette(props) {
 const FillRoot = (fill) => <div className="fjs-palette-footer-fill">{fill.children}</div>;
 
 // helpers ///////
+
+/**
+ * Search entries by their (translated) label, type and search terms,
+ * the way diagram-js does.
+ *
+ * @param {Array<PaletteEntry>} entries
+ * @param {string} searchTerm
+ * @param {Function} translate
+ *
+ * @returns {Array<PaletteEntry>} matching entries, best match first
+ */
+function searchEntries(entries, searchTerm, translate) {
+  const items = entries.map((entry) => ({
+    type: entry.type,
+    label: translate(entry.label),
+    search: [entry.type, ...(entry.search || [])],
+  }));
+
+  return search(items, searchTerm, { keys: ['label', 'search'] }).map(({ item }) =>
+    entries.find((entry) => entry.type === item.type),
+  );
+}
 
 function groupEntries(entries) {
   const groups = PALETTE_GROUPS.map((group) => {
@@ -183,6 +188,7 @@ export function collectPaletteEntries(formFields) {
         label: fieldConfig.name || fieldConfig.label,
         type: type,
         group: fieldConfig.group,
+        search: fieldConfig.search,
         icon: fieldConfig.icon,
         iconUrl: fieldConfig.iconUrl,
       };

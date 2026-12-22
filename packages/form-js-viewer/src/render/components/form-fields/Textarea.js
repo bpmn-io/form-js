@@ -78,6 +78,7 @@ Textarea.config = {
   keyed: true,
   name: 'Text area',
   group: 'basic-input',
+  search: ['multiline'],
   emptyValue: '',
   sanitizeValue: ({ value }) => (isArray(value) || isObject(value) || isNil(value) ? '' : String(value)),
   create: (options = {}) => ({ label: 'Text area', ...options }),

@@ -63,6 +63,7 @@ Text.config = {
   keyed: false,
   name: 'Text view',
   group: 'presentation',
+  search: ['markdown'],
   create: (options = {}) => ({
     text: TEXT_VIEW_DEFAULT_TEXT,
     ...options,

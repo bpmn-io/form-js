@@ -36,6 +36,7 @@ Button.config = {
   keyed: false,
   name: 'Button',
   group: 'action',
+  search: ['submit', 'reset'],
   create: (options = {}) => ({
     label: 'Button',
     action: 'submit',

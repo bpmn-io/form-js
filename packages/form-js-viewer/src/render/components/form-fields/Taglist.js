@@ -249,6 +249,7 @@ Taglist.config = {
   keyed: true,
   name: 'Tag list',
   group: 'selection',
+  search: ['multiselect'],
   emptyValue: [],
   sanitizeValue: sanitizeMultiSelectValue,
   create: (options = {}) => ({

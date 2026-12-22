@@ -106,6 +106,47 @@ describe('palette', function () {
       expectEntries(result.container, [{ type: 'textfield' }]);
     });
 
+    it('should rank matches', function () {
+      // given
+      const result = createPalette({ container });
+
+      const search = result.container.querySelector('.fjs-palette-search');
+
+      // when
+      fireEvent.input(search, { target: { value: 'im' } });
+
+      // then
+      // label prefix match (<Image view>) before match inside a word (<Date time>)
+      expect(getEntryTypes(result.container)).to.eql(['image', 'datetime']);
+    });
+
+    it('should display matches (search terms)', function () {
+      // given
+      const result = createPalette({ container });
+
+      const search = result.container.querySelector('.fjs-palette-search');
+
+      // when
+      fireEvent.input(search, { target: { value: 'dropdown' } });
+
+      // then
+      expect(getEntryTypes(result.container)).to.eql(['select']);
+    });
+
+    it('should not group matches', function () {
+      // given
+      const result = createPalette({ container });
+
+      const search = result.container.querySelector('.fjs-palette-search');
+
+      // when
+      fireEvent.input(search, { target: { value: 'text' } });
+
+      // then
+      expect(result.container.querySelectorAll('.fjs-palette-group')).to.have.length(1);
+      expect(result.container.querySelector('.fjs-palette-group-title')).not.to.exist;
+    });
+
     it('should report when nothing matches', function () {
       // given
       const result = createPalette({ container });
@@ -453,6 +494,10 @@ function expectEntries(container, fieldTypes) {
   fieldTypes.forEach(({ type }) => {
     expect(container.querySelector(`[data-field-type="${type}"]`)).to.exist;
   });
+}
+
+function getEntryTypes(container) {
+  return Array.from(container.querySelectorAll('[data-field-type]')).map((node) => node.dataset.fieldType);
 }
 
 function getEntryTitle(container, type) {
