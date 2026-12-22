@@ -11,7 +11,7 @@ export class FormLayoutValidator {
   /**
    * @constructor
    *
-   * @param { import('./FormLayouter').FormLayouter } formLayouter
+   * @param { import('@bpmn-io/form-js-viewer').FormLayouter } formLayouter
    * @param { import('./FormFieldRegistry').FormFieldRegistry } formFieldRegistry
    * @param {Translate} translate
    */
