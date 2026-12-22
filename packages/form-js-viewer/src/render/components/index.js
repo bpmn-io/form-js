@@ -4,6 +4,7 @@ import { Checklist } from './form-fields/Checklist';
 import { Default } from './form-fields/Default';
 import { Datetime } from './form-fields/Datetime';
 import { Group } from './form-fields/Group';
+import { Page } from './form-fields/Page';
 import { IFrame } from './form-fields/IFrame';
 import { Image } from './form-fields/Image';
 import { Numberfield } from './form-fields/Number';
@@ -39,6 +40,7 @@ export {
   FormComponent,
   FormField,
   Group,
+  Page,
   IFrame,
   DynamicList,
   Image,
@@ -85,6 +87,7 @@ export const formFields = [
 
   /* Containers */
   Group,
+  Page,
   DynamicList,
   IFrame,
 

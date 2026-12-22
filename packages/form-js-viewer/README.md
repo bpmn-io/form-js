@@ -104,6 +104,45 @@ const form = new Form({
 
 Check out [a full example](https://github.com/bpmn-io/form-js-examples).
 
+### Multi-page forms
+
+A form becomes multi-page if its root components are `page`s. A page behaves like a group without a data path and is shown one at a time. Its label names the page for assistive technology:
+
+```json
+{
+  "type": "default",
+  "components": [
+    { "type": "page", "label": "Person", "components": [ ... ] },
+    { "type": "page", "label": "Guardian", "conditional": { "hide": "=age >= 10" }, "components": [ ... ] },
+    { "type": "page", "label": "Summary", "components": [ ... ] }
+  ]
+}
+```
+
+Pages hidden by a condition are excluded: they are skipped and contribute no values, files or errors. Included pages stay mounted while off-screen, so their data, defaults and validation apply as in a single-page form. If conditions exclude the current page, the form moves on to the next included page. If they exclude all pages, the form shows no page.
+
+The form renders the current page only; your application renders the navigation, e.g. _Back_, _Next_ and _Submit_ buttons, via the `paging` service:
+
+```javascript
+const paging = form.get('paging');
+
+// update your navigation as the current page or the included pages change:
+// Back unless `isFirst`, Next unless `isLast`, Submit otherwise
+form.on('paging.changed', ({ page, isFirst, isLast }) => { ... });
+
+paging.isPaged(); // whether the form is multi-page
+paging.getState(); // { page, pages, index, isFirst, isLast }
+paging.next(); // validates the current page => true, if navigated
+paging.previous(); // no validation
+paging.goTo('Page_summary');
+
+form.submit(); // validates the whole form, revealing the first page with an error
+```
+
+`isFirst` and `isLast` tell whether no included page comes before or after the current one. Both hold if there is no current page, i.e. if conditions exclude all pages or the form is single-page. `paging.changed` carries `getState()`. It fires after every import (a single-page form gets `page: null, pages: []`), on navigation, when submit reveals a page with errors, on reset, and when conditions include or exclude pages. It does not fire on value changes that leave the current page and the included pages unchanged, on validation errors, or when the form turns read-only or disabled.
+
+A read-only form navigates without validation. Pressing <kbd>Enter</kbd> in a field submits the form on the last page only.
+
 ## Styling
 
 For proper styling include the `form-js.css` stylesheet and font used:

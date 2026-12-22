@@ -525,6 +525,38 @@
           "signal": false
         }
       }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "page"
+          }
+        },
+        "required": ["type"]
+      },
+      "then": {
+        "properties": {
+          "path": false,
+          "showOutline": false
+        }
+      }
+    },
+    {
+      "properties": {
+        "components": {
+          "items": {
+            "not": {
+              "properties": {
+                "type": {
+                  "const": "page"
+                }
+              },
+              "required": ["type"]
+            }
+          }
+        }
+      }
     }
   ]
 }
