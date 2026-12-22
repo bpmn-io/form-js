@@ -31,6 +31,7 @@ function _createEditorMockModule(services, options) {
     templating: ['value', services.templating || new TemplatingMock(options)],
     formFieldRegistry: ['value', services.formFieldRegistry || new FormFieldRegistryMock(options)],
     pathRegistry: ['value', services.pathRegistry || new PathRegistryMock(options)],
+    formFieldDragging: ['value', services.formFieldDragging || new FormFieldDraggingMock(options)],
     debounce: ['value', services.debounce || ((fn) => fn)],
     config: ['value', services.config || EDITOR_CONFIG],
 
@@ -156,6 +157,12 @@ export class RulesMock {
   check() {
     return { allowed: true };
   }
+}
+
+export class FormFieldDraggingMock {
+  startCreate() {}
+
+  startMove() {}
 }
 
 export class TemplatingMock {

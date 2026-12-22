@@ -27,23 +27,34 @@
 }
 
 .fjs-editor-container {
-  --color-children-selected-border: var(--bio-primary);
+  --fjs-editor-inset: 6px;
+  --fjs-editor-outline-gap: 6px;
+  --color-editor-accent: var(--bio-primary);
+  --color-editor-accent-surface: var(--bio-primary-surface);
+  --color-editor-accent-text: var(--bio-surface);
+  --color-editor-error: var(--bio-danger);
+  --color-editor-error-surface: var(--bio-danger-surface);
+  --color-editor-muted: var(--bio-text-subtlest);
+  --color-editor-surface: var(--bio-surface);
+  --color-editor-border: var(--bio-border);
+  --color-editor-text: var(--bio-text);
+  --color-editor-text-subtle: var(--bio-text-subtle);
+  --color-editor-shadow: var(--bio-shadow);
+
+  --color-children-selected-border: var(--color-editor-accent);
   --color-children-selected-background: transparent;
-  --color-children-hover-border: color-mix(in srgb, var(--bio-primary) 50%, transparent);
+  --color-children-hover-border: var(--bio-border-subtle);
 
   --color-context-pad-item-background: transparent;
-  --color-context-pad-item-fill: var(--bio-text);
-  --color-context-pad-item-hover-fill: var(--bio-danger);
+  --color-context-pad-item-fill: var(--color-editor-accent);
+  --color-context-pad-item-hover-fill: var(--color-editor-accent-text);
 
-  --color-resize-handle-background: var(--bio-primary);
-  --color-resize-handle-border: var(--bio-primary);
+  --color-resize-handle-background: var(--color-editor-accent);
+  --color-resize-handle-border: var(--color-editor-accent);
 
-  --color-dragula-background: var(--bio-primary-surface);
-  --color-dragula-border: var(--bio-primary);
-  --color-dragula-mirror-background: var(--bio-surface);
-  --color-dragula-mirror-border: var(--bio-border-disabled);
-  --color-dragula-error-background: var(--bio-danger-surface);
-  --color-dragula-error-border: var(--bio-danger);
+  --color-editor-drop-line: var(--color-editor-accent);
+  --color-editor-ghost-background: var(--color-editor-surface);
+  --color-editor-ghost-border: var(--color-editor-accent);
 }
 
 .fjs-palette-container {
@@ -117,78 +128,6 @@
   flex-grow: 1;
 }
 
-.fjs-editor-container .fjs-editor-form-root {
-  padding-bottom: 28px;
-}
-
-.fjs-editor-container .fjs-children .fjs-children {
-  margin: 3px 0;
-}
-
-.fjs-editor-container .fjs-children .fjs-element {
-  position: relative;
-  border: solid 2px transparent;
-  outline: none;
-}
-
-.fjs-editor-container .fjs-form > .fjs-element {
-  border: none;
-  outline: none;
-}
-
-.fjs-editor-container .fjs-form-field:not(.fjs-powered-by) {
-  margin: 1px 6px;
-}
-
-.fjs-editor-container .fjs-children .fjs-element.fjs-outlined {
-  border-color: var(--color-borders-group);
-}
-
-.fjs-editor-container .fjs-children .fjs-element.fjs-dashed-outlined {
-  border-color: var(--color-borders-group);
-  border-style: dashed;
-}
-
-.fjs-editor-container .fjs-children .fjs-element.fjs-editor-selected {
-  border-color: var(--color-children-selected-border);
-  background-color: var(--color-children-selected-background);
-  border-style: solid;
-}
-
-.fjs-editor-container .fjs-children .fjs-element:not(.fjs-editor-selected):hover.fjs-editor-hovered,
-.fjs-editor-container .fjs-children .fjs-element:not(.fjs-editor-selected):focus {
-  border-color: var(--color-children-hover-border);
-  border-style: solid;
-}
-
-.fjs-editor-container .fjs-layout-column:first-child > .fjs-element[data-field-type='group'],
-.fjs-editor-container .fjs-layout-column:first-child > .fjs-element[data-field-type='dynamiclist'] {
-  margin-left: -6px;
-}
-
-.fjs-editor-container .fjs-layout-column:last-child > .fjs-element[data-field-type='group'],
-.fjs-editor-container .fjs-layout-column:last-child > .fjs-element[data-field-type='dynamiclist'] {
-  margin-right: -6px;
-}
-
-.fjs-editor-container .fjs-form-field-grouplike,
-.fjs-editor-container .fjs-form-field-grouplike .fjs-form-field-grouplike .fjs-form-field-grouplike {
-  margin: 1px 6px;
-  padding: 0px;
-}
-
-.fjs-editor-container .fjs-form-field-grouplike.fjs-outlined {
-  outline: none;
-}
-
-.fjs-editor-container .fjs-form-field-grouplike .fjs-children {
-  padding: 0 2rem;
-}
-
-.fjs-editor-container .fjs-form-field-grouplike > label {
-  margin-top: 6px;
-}
-
 .fjs-editor-container .fjs-input:disabled,
 .fjs-editor-container .fjs-textarea:disabled,
 .fjs-editor-container .fjs-taglist-input:disabled,
@@ -201,18 +140,134 @@
   pointer-events: none;
 }
 
-.fjs-editor-container .fjs-drag-container,
-.fjs-editor-container .fjs-drop-container-vertical {
+.fjs-editor-container .fjs-layout-row {
+  flex: none;
+  padding: 0;
+}
+
+/* unlike the viewer, columns never stack: the editor shows the layout as configured */
+.fjs-editor-container .fjs-layout-column {
+  flex: 1 1 0;
+  min-inline-size: 0;
+  max-inline-size: none;
+}
+
+.fjs-editor-container .fjs-layout-column[style*='--fjs-editor-columns'] {
+  flex: 0 0 calc(var(--fjs-editor-columns) / 16 * 100%);
+  max-inline-size: calc(var(--fjs-editor-columns) / 16 * 100%);
+}
+
+.fjs-editor-container .fjs-form-field:not(.fjs-powered-by) {
+  margin: 1px 6px;
+}
+
+/**
+ * Form fields
+ *
+ * Outlines are drawn inset, inside the box of a form field. Neighbors get a gutter,
+ * and the insertion line, drawn in that gutter, never touches an outline.
+ *
+ * Content keeps the same gap to the outline on every side. Whatever it draws
+ * itself (group frames, input borders) stays concentric with the outline.
+ */
+.fjs-editor-container .fjs-editor-field {
+  position: relative;
+  padding: calc(var(--fjs-editor-inset) + var(--fjs-editor-outline-gap));
+  outline: none;
+  cursor: grab;
   user-select: none;
+}
+
+.fjs-editor-container .fjs-editor-field::before {
+  content: '';
+  position: absolute;
+  inset: var(--fjs-editor-inset);
+  pointer-events: none;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  z-index: 1;
+}
+
+.fjs-editor-container .fjs-editor-field:hover:not(:has(.fjs-editor-field:hover))::before {
+  border-color: var(--color-children-hover-border);
+}
+
+.fjs-editor-container .fjs-editor-field:focus-visible::before {
+  border-color: var(--color-editor-accent);
+}
+
+.fjs-editor-container .fjs-editor-field.fjs-editor-selected::before {
+  border-color: transparent;
+  box-shadow: 0 0 0 2px var(--color-children-selected-border);
+}
+
+.fjs-editor-container .fjs-editor-field.fjs-editor-selected {
+  background: linear-gradient(var(--color-children-selected-background) 0 0) var(--fjs-editor-inset)
+    var(--fjs-editor-inset) / calc(100% - 2 * var(--fjs-editor-inset)) calc(100% - 2 * var(--fjs-editor-inset))
+    no-repeat;
+}
+
+/**
+ * The root fills the canvas, like the form itself.
+ *
+ * The top band holds the context pad of a first row field, the bottom band the watermark.
+ */
+.fjs-editor-container .fjs-form {
+  padding: 0;
+}
+
+.fjs-editor-container .fjs-editor-root {
+  position: relative;
+  padding-top: 32px;
+  padding-bottom: 56px;
+}
+
+.fjs-editor-container .fjs-form > .fjs-powered-by {
+  position: absolute;
+  right: 4px;
+  bottom: 0;
+}
+
+/* groups */
+.fjs-editor-container .fjs-editor-field > .fjs-form-field-grouplike {
+  margin: 0;
+  padding: 0;
+  border-radius: 2px;
+}
+
+.fjs-editor-container .fjs-editor-field.fjs-outlined > .fjs-form-field-grouplike {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--color-borders-group);
+}
+
+.fjs-editor-container .fjs-editor-field.fjs-dashed-outlined > .fjs-form-field-grouplike {
+  outline: 1px dashed var(--color-borders-group);
+}
+
+.fjs-editor-container .fjs-form-field-grouplike > label {
+  margin-top: 6px;
+}
+
+.fjs-editor-container .fjs-form-field-grouplike .fjs-children {
+  min-height: 64px;
+  padding: 2px 1rem 4px;
+}
+
+.fjs-editor-container .fjs-form-field-grouplike .fjs-layout-row {
+  margin-inline: 0;
+}
+
+/* a receiving group gets a darker frame; the form is never marked */
+.fjs-editor-container .fjs-editor-field.fjs-editor-drop-target > .fjs-form-field-grouplike {
+  outline: 1px solid var(--color-editor-muted);
+  box-shadow: 0 0 0 1px var(--color-editor-muted);
 }
 
 .fjs-editor-container .fjs-empty-component {
   display: flex;
   justify-content: center;
   align-items: center;
-  height: 80px;
-  width: calc(100% - 4rem);
-  position: absolute;
+  height: 64px;
   container-type: size;
 }
 
@@ -235,9 +290,10 @@
   left: 0;
   width: 100%;
   height: 100%;
+  pointer-events: none;
 }
 
-.fjs-cursor-grabbing .fjs-editor-container .fjs-empty-editor {
+.fjs-editor-dragging .fjs-editor-container .fjs-empty-editor {
   display: none;
 }
 
@@ -246,96 +302,6 @@
   flex-direction: column;
   padding: 20px;
   gap: 4px;
-}
-
-.fjs-editor-container .fjs-drop-container-horizontal {
-  width: 100%;
-}
-
-.fjs-editor-container .fjs-layout-row {
-  padding: 4px 0px;
-}
-
-.fjs-editor-container .fjs-drag-row-move {
-  display: flex;
-  width: 100%;
-  padding: 3px 0px;
-  position: relative;
-}
-
-.fjs-editor-container .fjs-row-dragger {
-  z-index: 2;
-  position: absolute;
-  top: 25%;
-  height: 50%;
-  left: -33px;
-  width: 23px;
-  padding-right: 7px;
-  cursor: grab;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-}
-
-.fjs-editor-container .fjs-row-dragger svg {
-  visibility: hidden;
-}
-
-.fjs-editor-container .fjs-row-dragger:hover svg,
-.fjs-editor-container .fjs-drag-row-move:hover > .fjs-row-dragger svg {
-  visibility: visible;
-}
-
-.fjs-editor-container .fjs-drag-move {
-  padding: 0 3px;
-}
-
-.fjs-editor-container .fjs-field-resize-handle {
-  resize: horizontal;
-  position: absolute;
-  visibility: hidden;
-  width: 6px;
-  top: 0;
-  bottom: 0;
-  margin: auto;
-  height: 50px;
-  max-height: calc(100% - 2px);
-  border: 1px solid var(--color-resize-handle-border);
-  border-radius: 50px;
-  background: var(--bio-surface);
-  z-index: 3;
-}
-
-.fjs-editor-container .fjs-field-resize-handle-right {
-  right: -4px;
-  cursor: ew-resize;
-}
-
-.fjs-editor-container .fjs-field-resize-handle-left {
-  left: -4px;
-  cursor: ew-resize;
-}
-
-.fjs-editor-container .fjs-element-resizing-right .fjs-field-resize-handle-right,
-.fjs-editor-container .fjs-element-resizing-left .fjs-field-resize-handle-left,
-.fjs-editor-container .fjs-field-resize-handle:hover {
-  background: var(--color-resize-handle-background);
-}
-
-.fjs-editor-container .fjs-element-resizing-right .fjs-context-pad,
-.fjs-editor-container .fjs-element-resizing-left .fjs-context-pad {
-  display: none;
-}
-
-.fjs-editor-container .fjs-children .fjs-editor-selected > .fjs-field-resize-handle {
-  visibility: visible;
-}
-
-.fjs-resize-drag-preview {
-  width: 1px;
-  height: 1px;
-  position: absolute;
-  top: 0;
 }
 
 .fjs-editor-container .fjs-repeat-render-footer {
@@ -353,10 +319,327 @@
   margin-right: 4px;
 }
 
-/* do not show resize handles on small screens */
-@media (max-width: 66rem) {
-  .fjs-editor-container .fjs-children .fjs-editor-selected .fjs-field-resize-handle {
-    display: none;
+/**
+ * Selection: tag, context pad and resize handles
+ */
+.fjs-editor-container .fjs-editor-tag {
+  position: absolute;
+  top: calc(var(--fjs-editor-inset) - 9px);
+  left: calc(var(--fjs-editor-inset) + 6px);
+  z-index: 2;
+  max-width: calc(100% - 72px);
+  padding: 0 5px;
+  border-radius: 3px;
+  font-size: 11px;
+  line-height: 16px;
+  background: var(--color-editor-accent);
+  color: var(--color-editor-accent-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+
+/* floating context pad: outside the form field, never over its content */
+.fjs-editor-container .fjs-context-pad {
+  position: absolute;
+  right: calc(var(--fjs-editor-inset) - 2px);
+  bottom: calc(100% - var(--fjs-editor-inset) + 6px);
+  z-index: 4;
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  background: var(--color-editor-surface);
+  border: 1px solid var(--color-editor-border);
+  border-radius: 6px;
+  box-shadow: 0 2px 6px var(--color-editor-shadow);
+  cursor: default;
+}
+
+.fjs-editor-container .fjs-context-pad-item {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 3px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: var(--color-context-pad-item-background);
+  color: var(--color-context-pad-item-fill);
+  cursor: pointer;
+}
+
+.fjs-editor-container .fjs-context-pad-item svg {
+  width: 16px;
+  height: 16px;
+}
+
+.fjs-editor-container .fjs-context-pad-item:hover,
+.fjs-editor-container .fjs-context-pad-item:focus-visible {
+  background: var(--color-editor-accent);
+  color: var(--color-context-pad-item-hover-fill);
+}
+
+.fjs-editor-container .fjs-context-pad-item:focus-visible {
+  outline: 1px solid var(--color-editor-accent);
+  outline-offset: 1px;
+}
+
+.fjs-editor-container .fjs-context-pad-item:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+  background: var(--color-context-pad-item-background);
+  color: var(--color-context-pad-item-fill);
+}
+
+.fjs-editor-container .fjs-context-pad-item[data-action='delete'] {
+  color: var(--color-editor-text-subtle);
+}
+
+.fjs-editor-container .fjs-context-pad-item[data-action='delete']:hover,
+.fjs-editor-container .fjs-context-pad-item[data-action='delete']:focus-visible {
+  background: var(--color-editor-error-surface);
+  color: var(--color-editor-error);
+}
+
+.fjs-editor-container .fjs-context-pad-grip {
+  color: var(--color-editor-text-subtle);
+  cursor: grab;
+  touch-action: none;
+}
+
+.fjs-editor-container .fjs-context-pad-separator {
+  width: 1px;
+  margin: 3px 2px;
+  background: var(--color-editor-border);
+}
+
+.fjs-editor-container .fjs-field-resize-handle {
+  display: none;
+  position: absolute;
+  touch-action: none;
+  z-index: 3;
+  background: var(--color-editor-surface);
+  border: 1.5px solid var(--color-resize-handle-border);
+  border-radius: 4px;
+}
+
+.fjs-editor-container .fjs-field-resize-handle:hover {
+  background: var(--color-resize-handle-background);
+}
+
+.fjs-editor-container .fjs-field-resize-handle-left,
+.fjs-editor-container .fjs-field-resize-handle-right {
+  top: 50%;
+  width: 9px;
+  height: 26px;
+  margin-top: -13px;
+  cursor: ew-resize;
+}
+
+.fjs-editor-container .fjs-field-resize-handle-right {
+  right: calc(var(--fjs-editor-inset) - 5px);
+}
+
+.fjs-editor-container .fjs-field-resize-handle-left {
+  left: calc(var(--fjs-editor-inset) - 5px);
+}
+
+.fjs-editor-container .fjs-editor-selected > .fjs-field-resize-handle {
+  display: block;
+}
+
+.fjs-editor-container .fjs-editor-resizing-row {
+  background-image: linear-gradient(
+    to right,
+    var(--color-editor-accent-surface) 0,
+    var(--color-editor-accent-surface) calc(100% - 2px),
+    transparent calc(100% - 2px)
+  );
+  background-size: calc(100% / 16) 100%;
+}
+
+.fjs-editor-dragging .fjs-editor-container .fjs-context-pad,
+.fjs-editor-dragging .fjs-editor-container .fjs-field-resize-handle,
+.fjs-editor-resizing .fjs-editor-container .fjs-context-pad,
+.fjs-editor-resizing .fjs-editor-container .fjs-editor-tag {
+  display: none;
+}
+
+/* hovering a grip previews what moves */
+.fjs-editor-container
+  .fjs-editor-selected:has(> .fjs-context-pad > .fjs-context-pad-grip:hover)
+  > :is(.fjs-field-resize-handle, .fjs-editor-tag) {
+  display: none;
+}
+
+.fjs-editor-container .fjs-editor-field.fjs-editor-selected:has(> .fjs-context-pad > .fjs-context-pad-grip:hover) {
+  --color-children-selected-background: var(--color-editor-accent-surface);
+}
+
+/**
+ * Placement preview
+ *
+ * While an insertion line shows, it is the only accent. The selection steps back:
+ * a form field keeps a neutral outline, groups and the form show their bounds already.
+ * While dragging, the selection is unrelated to the drop and hides.
+ */
+.fjs-editor-previewing .fjs-editor-container .fjs-editor-selected > .fjs-field-resize-handle,
+.fjs-editor-previewing .fjs-editor-container .fjs-editor-selected > .fjs-editor-tag {
+  display: none;
+}
+
+.fjs-editor-previewing .fjs-editor-container .fjs-editor-field.fjs-editor-selected::before {
+  box-shadow: none;
+  border-color: var(--color-editor-muted);
+}
+
+.fjs-editor-previewing .fjs-editor-container .fjs-editor-field.fjs-editor-selected:has(> .fjs-form-field-grouplike)::before {
+  border-color: transparent;
+}
+
+.fjs-editor-dragging .fjs-editor-container .fjs-editor-field.fjs-editor-selected:not(.fjs-editor-drag-source)::before {
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.fjs-editor-dragging .fjs-editor-container .fjs-editor-selected > .fjs-editor-tag {
+  display: none;
+}
+
+/* while dragging, only the drop target and the line give feedback */
+.fjs-editor-dragging .fjs-editor-container .fjs-editor-field:hover:not(.fjs-editor-drag-source)::before {
+  border-color: transparent;
+}
+
+.fjs-editor-container .fjs-editor-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  pointer-events: none;
+  font-family: var(--font-family);
+  font-size: var(--font-size-base);
+  line-height: var(--line-height-base);
+  letter-spacing: var(--letter-spacing-base);
+}
+
+.fjs-editor-container .fjs-editor-drop-line {
+  position: absolute;
+  z-index: 2;
+  border-radius: 2px;
+  background: var(--color-editor-drop-line);
+}
+
+/* flat end ticks mark where the insertion starts and ends */
+.fjs-editor-container .fjs-editor-drop-line::before,
+.fjs-editor-container .fjs-editor-drop-line::after {
+  content: '';
+  position: absolute;
+  background: inherit;
+}
+
+.fjs-editor-container .fjs-editor-drop-line-horizontal::before,
+.fjs-editor-container .fjs-editor-drop-line-horizontal::after {
+  top: -4px;
+  width: 2px;
+  height: 10px;
+}
+
+.fjs-editor-container .fjs-editor-drop-line-horizontal::before {
+  left: 0;
+}
+
+.fjs-editor-container .fjs-editor-drop-line-horizontal::after {
+  right: 0;
+}
+
+.fjs-editor-container .fjs-editor-drop-line-vertical::before,
+.fjs-editor-container .fjs-editor-drop-line-vertical::after {
+  left: -4px;
+  width: 10px;
+  height: 2px;
+}
+
+.fjs-editor-container .fjs-editor-drop-line-vertical::before {
+  top: 0;
+}
+
+.fjs-editor-container .fjs-editor-drop-line-vertical::after {
+  bottom: 0;
+}
+
+.fjs-editor-container .fjs-editor-drop-line-error {
+  background: var(--color-editor-error);
+}
+
+/* the ghost shows what is dragged, the line where it goes: the line stays visible */
+.fjs-editor-container .fjs-editor-ghost {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  max-height: 220px;
+  overflow: hidden;
+  opacity: 0.8;
+  border-radius: 4px;
+  background: var(--color-editor-ghost-background);
+  box-shadow:
+    0 8px 24px var(--color-editor-shadow),
+    0 0 0 2px var(--color-editor-ghost-border);
+}
+
+.fjs-editor-container .fjs-editor-ghost.fjs-editor-ghost-error {
+  box-shadow:
+    0 8px 24px var(--color-editor-shadow),
+    0 0 0 2px var(--color-editor-error);
+}
+
+.fjs-editor-container .fjs-editor-ghost > .fjs-element {
+  padding: var(--fjs-editor-inset);
+}
+
+/* a palette entry fills the ghost sized to it, as it does in the palette */
+.fjs-editor-container .fjs-editor-ghost > .fjs-palette-field {
+  width: 100%;
+}
+
+.fjs-editor-container .fjs-editor-drag-hint {
+  position: absolute;
+  z-index: 3;
+  padding: 0 7px;
+  border-radius: 9px;
+  font-size: 11px;
+  line-height: 18px;
+  white-space: nowrap;
+  background: var(--color-editor-error);
+  color: var(--color-editor-accent-text);
+}
+
+.fjs-editor-container .fjs-editor-drag-hint:empty {
+  display: none;
+}
+
+.fjs-editor-container .fjs-editor-drag-source {
+  opacity: 0.35;
+}
+
+.fjs-editor-container .fjs-editor-drag-source::before {
+  border: 1px dashed var(--color-editor-muted);
+  box-shadow: none;
+}
+
+.fjs-editor-container .fjs-editor-flash::before {
+  animation: fjs-editor-flash 900ms ease-out;
+}
+
+@keyframes fjs-editor-flash {
+  from {
+    background: var(--color-editor-accent-surface);
+  }
+
+  to {
+    background: transparent;
   }
 }
 
@@ -388,39 +671,9 @@
   cursor: not-allowed !important;
 }
 
-/**
- * Context Pad
- */
-.fjs-editor-container .fjs-context-pad {
-  z-index: 2;
-  position: absolute;
-  top: 0;
-  right: 5px;
-  display: flex;
-  flex-direction: row;
-  gap: 2px;
-}
-
-.fjs-editor-container .fjs-context-pad-item {
-  border: none;
-  background-color: var(--color-context-pad-item-background);
-  padding: 0;
-  width: 24px;
-  height: 24px;
-  color: var(--color-context-pad-item-fill);
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  cursor: pointer;
-}
-
-.fjs-editor-container .fjs-context-pad-item:hover {
-  color: var(--color-context-pad-item-hover-fill);
-}
-
-.fjs-editor-container .fjs-context-pad-item:focus-visible {
-  outline: 2px solid var(--color-children-selected-border);
-  border-radius: 2px;
+/* while dragging, the grabbing cursor wins over the cursors of form fields */
+.fjs-cursor-grabbing * {
+  cursor: inherit !important;
 }
 
 /**
@@ -691,100 +944,4 @@
 
 .fjs-editor-container .fjs-form-field-separator hr {
   margin: 10px 2px;
-}
-
-/**
- * Custom Dragula Styles
- */
-.fjs-editor-container .gu-transit {
-  background: var(--color-dragula-background);
-  border: dashed 2px var(--color-dragula-border);
-  border-radius: 3px;
-  filter: none;
-  height: 70px;
-  opacity: 1;
-  /* mitigate for additional border in row */
-  flex-grow: 0.98;
-  margin: 0;
-}
-
-/* row drop preview */
-.fjs-editor-container .fjs-children > .gu-transit {
-  height: 28px;
-  width: 100%;
-  flex: unset;
-}
-
-/* error drop preview */
-.fjs-editor-container .fjs-error-drop > .gu-transit {
-  height: 100%;
-  background: var(--color-dragula-error-background);
-  border: none;
-  width: 6px;
-  flex: none;
-  padding: 0;
-  border-radius: 5px;
-}
-
-.fjs-editor-container .fjs-error-drop.fjs-layout-row {
-  flex-wrap: nowrap;
-}
-
-.fjs-editor-container .gu-transit > * {
-  display: none;
-}
-
-.fjs-editor-container .gu-mirror {
-  background-color: var(--color-dragula-mirror-background);
-  border: solid 1px var(--color-dragula-mirror-border);
-  border-radius: 5px;
-  box-shadow: 0px 0px 20px var(--bio-shadow);
-  display: flex;
-  filter: none;
-  flex-direction: row;
-  justify-content: center;
-  align-items: center;
-  opacity: 0.5;
-  padding: 0;
-  pointer-events: none;
-  height: 54px;
-}
-
-.fjs-field-preview {
-  margin: 5px 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  font-size: 11px;
-  user-select: none;
-  color: var(--color-text);
-  background: var(--bio-surface);
-}
-
-.fjs-field-preview .fjs-field-preview-icon {
-  margin: 0 auto;
-}
-
-.fjs-field-preview .fjs-field-preview-text {
-  text-align: center;
-}
-
-.fjs-editor-container .gu-mirror.fjs-field-preview-container {
-  transform: rotate(-15deg);
-  font-family: var(--font-family);
-  width: 68px;
-  height: 68px;
-}
-
-.fjs-editor-container .gu-mirror.fjs-drag-row-move {
-  padding: 4px 12px;
-  height: fit-content;
-  opacity: 0.8;
-  max-height: 120px;
-  overflow: hidden;
-  align-items: start;
-}
-
-.fjs-editor-container .gu-mirror.fjs-drag-row-move .fjs-layout-row {
-  flex-wrap: nowrap;
 }

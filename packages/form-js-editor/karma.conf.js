@@ -44,7 +44,7 @@ module.exports = function (karma) {
       reporters: [{ type: 'lcov', subdir: '.' }],
     },
 
-    // these custom viewport sizes are necessary so draggle works in the tests
+    // these custom viewport sizes are necessary so the editor lays out in rows in the tests
     customLaunchers: {
       ChromeHeadlessLarge: {
         base: 'ChromeHeadless',

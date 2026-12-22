@@ -4,9 +4,6 @@ import { resolve } from 'path';
 // https://vitejs.dev/config/
 export default defineConfig({
   root: 'e2e',
-  define: {
-    global: 'window', // necessary to fix Dragula error: `global is not defined`
-  },
   build: {
     rollupOptions: {
       input: {

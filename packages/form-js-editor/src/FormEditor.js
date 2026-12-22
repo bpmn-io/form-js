@@ -9,6 +9,7 @@ import { EditorActionsModule } from './features/editor-actions';
 import { EditorExpressionLanguageModule } from './features/expression-language';
 import { FormEditorKeyboardModule } from './features/keyboard';
 import { DraggingModule } from './features/dragging';
+import { ResizingModule } from './features/resizing';
 import { ModelingModule } from './features/modeling';
 import { SelectionModule } from './features/selection';
 import { PaletteModule } from './features/palette';
@@ -287,6 +288,7 @@ export class FormEditor {
       EditorActionsModule,
       FormEditorKeyboardModule,
       DraggingModule,
+      ResizingModule,
       SelectionModule,
       PaletteModule,
       EditorExpressionLanguageModule,

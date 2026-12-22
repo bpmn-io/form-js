@@ -1,3 +1,5 @@
+import { DeleteIcon } from '../../render/components/icons';
+
 /**
  * A context pad provider that contributes the delete action for form fields.
  *
@@ -36,7 +38,7 @@ export class DeleteActionProvider {
           editorActions.trigger('removeSelection');
         },
         title: getRemoveButtonTitle(formField, formFieldEntries, translate),
-        icon: 'delete',
+        icon: DeleteIcon,
         group: 'actions',
       },
     };

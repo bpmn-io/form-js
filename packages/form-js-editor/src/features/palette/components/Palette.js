@@ -103,7 +103,7 @@ export function Palette(props) {
         {groups.map(({ label, entries, id }) => (
           <div class="fjs-palette-group" data-group-id={id} key={id}>
             {label && <span class="fjs-palette-group-title">{translate(label)}</span>}
-            <div class="fjs-palette-fields fjs-drag-container fjs-no-drop">
+            <div class="fjs-palette-fields">
               {entries.map((entry) => {
                 return <PaletteEntry key={entry.type} getPaletteIcon={getPaletteIcon} {...entry} />;
               })}

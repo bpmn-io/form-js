@@ -1,73 +1,46 @@
-import { render } from 'preact';
+import { createContext } from 'preact';
 import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 
-import { FormComponent, FormContext, FormRenderContext, getScrollContainer } from '@bpmn-io/form-js-viewer';
-
-import { EmptyFormIcon } from './icons';
+import {
+  FormComponent,
+  FormContext,
+  FormRenderContext,
+  getScrollContainer,
+  isContainer,
+} from '@bpmn-io/form-js-viewer';
 
 import classNames from 'classnames';
 
+import { EmptyFormIcon } from './icons';
+
 import { useService } from '../hooks/useService';
 
-import { DragAndDropContext } from '../context';
-
-import { DeleteIcon, DraggableIcon } from './icons';
-
 import { ModularSection } from './ModularSection';
-import { Palette, getPaletteIcon } from '../../features/palette/components/Palette';
+import { Palette } from '../../features/palette/components/Palette';
 import { InjectedRendersRoot } from '../../features/render-injection/components/InjectedRendersRoot';
 import { PropertiesPanel } from '../../features/properties-panel/PropertiesPanel';
 
 import { Slot, SlotFillRoot } from '../../features/render-injection/slot-fill';
 
-import {
-  DRAG_CONTAINER_CLS,
-  DROP_CONTAINER_HORIZONTAL_CLS,
-  DROP_CONTAINER_VERTICAL_CLS,
-  DRAG_MOVE_CLS,
-  DRAG_ROW_MOVE_CLS,
-} from '../../features/dragging/Dragging';
-
-import { FieldDragPreview } from './FieldDragPreview';
-
 import { FieldResizer } from './FieldResizer';
+import { ContextPad } from './ContextPad';
 
-import { set as setCursor, unset as unsetCursor } from '../util/Cursor';
+/**
+ * Elements of a form field that do not start a drag or select.
+ */
+const NO_INTERACTION_SELECTOR = '.fjs-context-pad, .fjs-field-resize-handle, .fjs-editor-no-interaction';
 
-function ContextPad(props) {
-  if (!props.children) {
-    return null;
-  }
+/**
+ * Set while rendering the result of a pointer interaction (select, drop),
+ * which must not scroll content under the pointer.
+ *
+ * @type {import('preact').Context<import('preact').RefObject<boolean>>}
+ */
+const PointerUpdateContext = createContext(null);
 
-  return <div class="fjs-context-pad">{props.children}</div>;
-}
+function EmptyGroup() {
+  const translate = useService('translate');
 
-function ContextPadContent(props) {
-  const { field } = props;
-
-  const formFieldContextActions = useService('formFieldContextActions');
-  const selection = useService('selection');
-
-  if (!selection.isSelected(field) || field.type === 'default') {
-    return null;
-  }
-
-  const entries = formFieldContextActions.getEntries(field);
-
-  const actionEntries = Object.entries(entries).filter(([, entry]) => entry.group !== 'morph');
-
-  return (
-    <ContextPad>
-      {actionEntries.map(([entryId, entry]) => (
-        <button key={entryId} type="button" title={entry.title} class="fjs-context-pad-item" onClick={entry.action}>
-          <DeleteIcon />
-        </button>
-      ))}
-    </ContextPad>
-  );
-}
-
-function EmptyGroup({ translate }) {
   return (
     <div class="fjs-empty-component">
       <span class="fjs-empty-component-text">{translate('Drag and drop components here.')}</span>
@@ -77,6 +50,7 @@ function EmptyGroup({ translate }) {
 
 function EmptyForm() {
   const translate = useService('translate');
+
   return (
     <div class="fjs-empty-editor">
       <div class="fjs-empty-editor-card">
@@ -91,137 +65,144 @@ function EmptyForm() {
 }
 
 function Empty(props) {
-  const translate = useService('translate');
+  const { field } = props;
 
-  if (['group', 'dynamiclist'].includes(props.field.type)) {
-    return <EmptyGroup translate={translate} />;
+  if (!field._parent) {
+    return <EmptyForm />;
   }
 
-  if (props.field.type === 'default') {
-    return <EmptyForm />;
+  if (isContainer(field)) {
+    return <EmptyGroup />;
   }
 
   return null;
 }
 
-function Element(props) {
-  const eventBus = useService('eventBus'),
-    selection = useService('selection');
+function Tag(props) {
+  const { field } = props;
 
-  const { hoverInfo } = useContext(FormRenderContext);
+  const formFieldEntries = useService('formFieldEntries');
+  const translate = useService('translate');
+
+  const entry = formFieldEntries.get(field.type);
+
+  return <span class="fjs-editor-tag">{entry ? translate(entry.label) : field.type}</span>;
+}
+
+function Element(props) {
+  const formFieldDragging = useService('formFieldDragging'),
+    selection = useService('selection');
 
   const { field } = props;
 
   const { id, type, showOutline } = field;
 
+  const isRoot = !field._parent;
+
   /** @type {import("preact").RefObject<HTMLDivElement>} */
   const ref = useRef();
 
-  const [hovered, setHovered] = useState(false);
+  const isPointerUpdate = useContext(PointerUpdateContext);
 
-  useEffect(() => {
-    function scrollIntoView({ selection }) {
-      const scrollContainer = getScrollContainer(ref.current);
-      if (!selection || selection.type === 'default' || selection.id !== id || !scrollContainer || !ref.current) {
-        return;
-      }
+  // nothing selected means the form is selected
+  const isSelected = isRoot ? !selection.get() : selection.isSelected(field);
 
-      const elementBounds = ref.current.getBoundingClientRect();
-      const scrollContainerBounds = scrollContainer.getBoundingClientRect();
-      const isElementLarger = elementBounds.height > scrollContainerBounds.height;
-      const isNotFullyVisible =
-        elementBounds.bottom > scrollContainerBounds.bottom || elementBounds.top < scrollContainerBounds.top;
-
-      if (isNotFullyVisible && !isElementLarger) {
-        ref.current.scrollIntoView({ behavior: 'auto', block: 'nearest' });
-      }
-    }
-
-    eventBus.on('selection.changed', scrollIntoView);
-
-    return () => eventBus.off('selection.changed', scrollIntoView);
-  }, [eventBus, id]);
+  const isMounted = useRef(false);
 
   useLayoutEffect(() => {
-    if (selection.isSelected(field)) {
-      ref.current.focus();
-    }
-  }, [selection, field]);
+    const wasMounted = isMounted.current;
 
-  const onClick = useCallback(
-    (event) => {
-      // TODO(nikku): refactor this to use proper DOM delegation
-      const fieldEl = event.target.closest('[data-id]');
+    isMounted.current = true;
 
-      if (!fieldEl) {
-        return;
-      }
-
-      const id = fieldEl.dataset.id;
-
-      if (id === field.id) {
-        selection.set(field);
-      }
-    },
-    [field, selection],
-  );
-
-  const isSelected = selection.isSelected(field);
-
-  const classString = useMemo(() => {
-    const classes = [];
-
-    if (props.class) {
-      classes.push(...props.class.split(' '));
+    if (!isSelected) {
+      return;
     }
 
-    if (isSelected) {
-      classes.push('fjs-editor-selected');
+    // the form is selected initially; do not steal focus on import
+    if (isRoot) {
+      return wasMounted && ref.current.focus({ preventScroll: true });
     }
 
-    const grouplike = ['group', 'dynamiclist'].includes(type);
+    ref.current.focus({ preventScroll: true });
 
-    if (grouplike) {
-      classes.push(showOutline ? 'fjs-outlined' : 'fjs-dashed-outlined');
+    if (isPointerUpdate.current) {
+      return;
     }
 
-    if (hovered) {
-      classes.push('fjs-editor-hovered');
+    const scrollContainer = getScrollContainer(ref.current);
+
+    if (!scrollContainer) {
+      return;
     }
 
-    return classes.join(' ');
-  }, [hovered, isSelected, props.class, showOutline, type]);
+    const elementBounds = ref.current.getBoundingClientRect();
+    const scrollContainerBounds = scrollContainer.getBoundingClientRect();
+    const isElementLarger = elementBounds.height > scrollContainerBounds.height;
+    const isNotFullyVisible =
+      elementBounds.bottom > scrollContainerBounds.bottom || elementBounds.top < scrollContainerBounds.top;
+
+    if (isNotFullyVisible && !isElementLarger) {
+      ref.current.scrollIntoView({ behavior: 'auto', block: 'nearest' });
+    }
+  }, [isRoot, isSelected]);
+
+  const isOwnEvent = (event) => {
+    return event.target.closest('.fjs-element') === ref.current && !event.target.closest(NO_INTERACTION_SELECTOR);
+  };
+
+  const onPointerDown = (event) => {
+    if (event.button !== 0 || !isOwnEvent(event)) {
+      return;
+    }
+
+    if (!isSelected) {
+      isPointerUpdate.current = true;
+      selection.set(field);
+    }
+
+    // on touch, form fields scroll; the context pad offers to move them
+    if (!isRoot && event.pointerType !== 'touch') {
+      formFieldDragging.startMove(event, field);
+    }
+  };
+
+  const onClick = (event) => {
+    if (isOwnEvent(event)) {
+      selection.set(field);
+    }
+  };
 
   const onKeyPress = (event) => {
-    if (event.key === 'Enter') {
+    if (event.key === 'Enter' && isOwnEvent(event)) {
       event.stopPropagation();
       selection.set(field);
     }
   };
+
+  const classString = classNames(props.class, {
+    'fjs-editor-field': !isRoot,
+    'fjs-editor-root': isRoot,
+    'fjs-editor-selected': !isRoot && isSelected,
+    'fjs-outlined': !isRoot && isContainer(field) && showOutline,
+    'fjs-dashed-outlined': !isRoot && isContainer(field) && !showOutline,
+  });
 
   return (
     <div
       class={classString}
       data-id={id}
       data-field-type={type}
-      tabIndex={type === 'default' ? -1 : 0}
+      tabIndex={isRoot ? -1 : 0}
+      onPointerDown={onPointerDown}
       onClick={onClick}
       onKeyPress={onKeyPress}
-      onMouseOver={(e) => {
-        if (hoverInfo.cleanup) {
-          hoverInfo.cleanup();
-        }
-
-        setHovered(true);
-        hoverInfo.cleanup = () => setHovered(false);
-        e.stopPropagation();
-      }}
+      onDragStart={preventDefault}
       ref={ref}>
       <DebugColumns field={field} />
-      <ContextPadContent field={field} />
       {props.children}
-      <FieldResizer position="left" field={field}></FieldResizer>
-      <FieldResizer position="right" field={field}></FieldResizer>
+      {!isRoot && isSelected ? <Tag field={field} /> : null}
+      {!isRoot && isSelected ? <ContextPad field={field} /> : null}
+      {!isRoot ? <FieldResizer field={field} /> : null}
     </div>
   );
 }
@@ -231,7 +212,7 @@ function DebugColumns(props) {
 
   const debugColumnsConfig = useService('config.debugColumns');
 
-  if (!debugColumnsConfig || field.type == 'default') {
+  if (!debugColumnsConfig || !field._parent) {
     return null;
   }
 
@@ -258,21 +239,8 @@ function DebugColumns(props) {
 function Children(props) {
   const { field } = props;
 
-  const { id, type, _parent } = field;
-
-  const classes = ['fjs-children', DROP_CONTAINER_VERTICAL_CLS];
-
-  // mark the top-level (root form) drop container
-  if (type === 'default' && !_parent) {
-    classes.push('fjs-editor-form-root');
-  }
-
-  if (props.class) {
-    classes.push(...props.class.split(' '));
-  }
-
   return (
-    <div class={classes.join(' ')} data-id={id}>
+    <div class={classNames('fjs-children', props.class)} data-id={field.id}>
       {props.children}
     </div>
   );
@@ -281,22 +249,9 @@ function Children(props) {
 function Row(props) {
   const { row } = props;
 
-  const { id } = row;
-
-  const classes = [DROP_CONTAINER_HORIZONTAL_CLS];
-
-  if (props.class) {
-    classes.push(...props.class.split(' '));
-  }
-
   return (
-    <div class={classNames(DRAG_ROW_MOVE_CLS)}>
-      <span class="fjs-row-dragger">
-        <DraggableIcon></DraggableIcon>
-      </span>
-      <div class={classes.join(' ')} style={props.style} data-row-id={id}>
-        {props.children}
-      </div>
+    <div class={props.class} style={props.style} data-row-id={row.id}>
+      {props.children}
     </div>
   );
 }
@@ -304,26 +259,24 @@ function Row(props) {
 function Column(props) {
   const { field } = props;
 
-  const classes = [DRAG_MOVE_CLS];
-
-  if (field.type === 'default') {
+  if (!field._parent) {
     return props.children;
   }
 
-  if (props.class) {
-    classes.push(...props.class.split(' '));
-  }
+  const { columns } = field.layout || {};
 
   return (
-    <div data-field-type={field.type} class={classes.join(' ')}>
+    <div
+      data-field-type={field.type}
+      class={props.class}
+      style={columns ? { '--fjs-editor-columns': columns } : undefined}>
       {props.children}
     </div>
   );
 }
 
 export function FormEditor() {
-  const dragging = useService('dragging'),
-    eventBus = useService('eventBus'),
+  const eventBus = useService('eventBus'),
     formEditor = useService('formEditor'),
     injector = useService('injector'),
     selection = useService('selection');
@@ -332,15 +285,49 @@ export function FormEditor() {
 
   const { ariaLabel } = properties;
 
-  const formContainerRef = useRef(null);
-
   const [, setSelection] = useState(schema);
 
   const [hasInitialized, setHasInitialized] = useState(false);
 
+  const isPointerUpdate = useRef(false);
+
+  // a drop is a pointer interaction, too
+  useEffect(() => {
+    let isDropping = false;
+
+    const onDragEnd = () => {
+      isDropping = true;
+    };
+
+    const onDragCleanup = () => {
+      isDropping = false;
+    };
+
+    const onCommand = () => {
+      if (isDropping) {
+        isPointerUpdate.current = true;
+      }
+    };
+
+    eventBus.on('drag.end', onDragEnd);
+    eventBus.on('drag.cleanup', onDragCleanup);
+    eventBus.on('commandStack.changed', onCommand);
+
+    return () => {
+      eventBus.off('drag.end', onDragEnd);
+      eventBus.off('drag.cleanup', onDragCleanup);
+      eventBus.off('commandStack.changed', onCommand);
+    };
+  }, [eventBus]);
+
+  // runs after the layout effects of elements, which consume it
+  useLayoutEffect(() => {
+    isPointerUpdate.current = false;
+  });
+
   useEffect(() => {
     function handleSelectionChanged(event) {
-      setSelection(event.selection || schema);
+      setSelection(event.selection);
     }
 
     eventBus.on('selection.changed', handleSelectionChanged);
@@ -348,71 +335,11 @@ export function FormEditor() {
     return () => {
       eventBus.off('selection.changed', handleSelectionChanged);
     };
-  }, [eventBus, schema]);
+  }, [eventBus]);
 
   useEffect(() => {
     setSelection(selection.get() || schema);
   }, [selection, schema]);
-
-  const [drake, setDrake] = useState(null);
-
-  const dragAndDropContext = {
-    drake,
-  };
-
-  useEffect(() => {
-    let dragulaInstance = dragging.createDragulaInstance({
-      container: [DRAG_CONTAINER_CLS, DROP_CONTAINER_VERTICAL_CLS, DROP_CONTAINER_HORIZONTAL_CLS],
-      mirrorContainer: formContainerRef.current,
-    });
-
-    setDrake(dragulaInstance);
-
-    const onDetach = () => {
-      if (dragulaInstance) {
-        dragulaInstance.destroy();
-        eventBus.fire('dragula.destroyed');
-      }
-    };
-
-    const onAttach = () => {
-      onDetach();
-
-      dragulaInstance = dragging.createDragulaInstance({
-        container: [DRAG_CONTAINER_CLS, DROP_CONTAINER_VERTICAL_CLS, DROP_CONTAINER_HORIZONTAL_CLS],
-        mirrorContainer: formContainerRef.current,
-      });
-      setDrake(dragulaInstance);
-    };
-
-    const onCreate = (drake) => {
-      setDrake(drake);
-    };
-
-    const onDragStart = () => {
-      setCursor('grabbing');
-    };
-
-    const onDragEnd = () => {
-      unsetCursor();
-    };
-
-    eventBus.on('attach', onAttach);
-    eventBus.on('detach', onDetach);
-    eventBus.on('dragula.created', onCreate);
-    eventBus.on('drag.start', onDragStart);
-    eventBus.on('drag.end', onDragEnd);
-
-    return () => {
-      onDetach();
-
-      eventBus.off('attach', onAttach);
-      eventBus.off('detach', onDetach);
-      eventBus.off('dragula.created', onCreate);
-      eventBus.off('drag.start', onDragStart);
-      eventBus.off('drag.end', onDragEnd);
-    };
-  }, [dragging, eventBus]);
 
   // fire event after render to notify interested parties
   useEffect(() => {
@@ -434,7 +361,6 @@ export function FormEditor() {
       Element,
       Empty,
       Row,
-      hoverInfo: {},
       applyVisibilityConditions: false,
     }),
     [],
@@ -471,89 +397,44 @@ export function FormEditor() {
 
   const onReset = useCallback(() => {}, []);
 
+  // pointing at the canvas outside of the form selects the form
+  const onCanvasPointerDown = (event) => {
+    if (event.button === 0 && !event.target.closest('.fjs-element')) {
+      selection.clear();
+    }
+  };
+
   return (
     <div class="fjs-form-editor">
       <SlotFillRoot>
-        <DragAndDropContext.Provider value={dragAndDropContext}>
-          <ModularSection rootClass="fjs-palette-container" section="palette">
-            <Palette />
-          </ModularSection>
-          <div ref={formContainerRef} class="fjs-form-container">
-            <FormContext.Provider value={formContext}>
-              <FormRenderContext.Provider
-                // @ts-ignore
-                value={formRenderContext}>
+        <ModularSection rootClass="fjs-palette-container" section="palette">
+          <Palette />
+        </ModularSection>
+        <div class="fjs-form-container" onPointerDown={onCanvasPointerDown}>
+          <FormContext.Provider value={formContext}>
+            <FormRenderContext.Provider
+              // @ts-ignore
+              value={formRenderContext}>
+              <PointerUpdateContext.Provider value={isPointerUpdate}>
                 <FormComponent onSubmit={onSubmit} onReset={onReset} />
-              </FormRenderContext.Provider>
-            </FormContext.Provider>
-          </div>
-          <CreatePreview />
-        </DragAndDropContext.Provider>
+              </PointerUpdateContext.Provider>
+            </FormRenderContext.Provider>
+          </FormContext.Provider>
+        </div>
         <ModularSection rootClass="fjs-properties-panel-container" section="propertiesPanel">
           <PropertiesPanel />
         </ModularSection>
         <ModularSection rootClass="fjs-render-injector-container" section="renderInjector">
           <InjectedRendersRoot />
         </ModularSection>
+        <div class="fjs-editor-overlay" />
       </SlotFillRoot>
     </div>
   );
 }
 
-function CreatePreview(props) {
-  const { drake } = useContext(DragAndDropContext);
+// helpers //////////
 
-  const formFieldEntries = useService('formFieldEntries');
-
-  useEffect(() => {
-    if (!drake) {
-      return;
-    }
-
-    function handleCloned(clone) {
-      const fieldType = clone.dataset.fieldType;
-
-      // let the stylesheet size the preview, instead of the inline size set by the drag library
-      clone.style.removeProperty('height');
-
-      // (1) field preview
-      if (fieldType) {
-        const paletteEntry = formFieldEntries.get(fieldType);
-
-        if (!paletteEntry) {
-          return;
-        }
-
-        const { label } = paletteEntry;
-
-        const Icon = getPaletteIcon(paletteEntry);
-
-        clone.innerHTML = '';
-
-        clone.class = 'gu-mirror';
-        clone.classList.add('fjs-field-preview-container');
-        clone.style.removeProperty('width');
-
-        // todo(pinussilvestrus): dragula, how to mitigate cursor position
-        // https://github.com/bevacqua/dragula/issues/285
-        render(<FieldDragPreview label={label} Icon={Icon} />, clone);
-      } else {
-        // (2) row preview
-
-        // remove elements from copy (context pad, row dragger, ...)
-        ['fjs-context-pad', 'fjs-row-dragger', 'fjs-debug-columns'].forEach((cls) => {
-          const cloneNode = clone.querySelectorAll('.' + cls);
-          cloneNode.length && cloneNode.forEach((e) => e.remove());
-        });
-      }
-    }
-
-    drake.on('cloned', handleCloned);
-
-    return () => drake.off('cloned', handleCloned);
-  }, [drake, formFieldEntries]);
-
-  return null;
+function preventDefault(event) {
+  event.preventDefault();
 }
-
-// helper //////
