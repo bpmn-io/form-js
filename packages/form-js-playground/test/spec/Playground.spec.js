@@ -675,6 +675,78 @@ describe('playground', function () {
     });
   });
 
+  it('should show read-only preview', async function () {
+    // given
+    await act(() => {
+      playground = new Playground({ container, schema });
+    });
+
+    // when
+    await act(() => changePreviewMode(container, 'readOnly'));
+
+    // then
+    expect(playground.getForm()._getState().properties).to.include({ readOnly: true, disabled: false });
+    expect(domQuery('[aria-label="Form Preview"] input[type="text"]', container).readOnly).to.be.true;
+  });
+
+  it('should show disabled preview', async function () {
+    // given
+    await act(() => {
+      playground = new Playground({ container, schema });
+    });
+
+    // when
+    await act(() => changePreviewMode(container, 'disabled'));
+
+    // then
+    expect(playground.getForm()._getState().properties).to.include({ disabled: true, readOnly: false });
+    expect(domQuery('[aria-label="Form Preview"] input[type="text"]', container).disabled).to.be.true;
+  });
+
+  for (const [viewerProperties, mode] of [
+    [{ readOnly: true }, 'readOnly'],
+    [{ disabled: true }, 'disabled'],
+    [{ readOnly: true, disabled: true }, 'readOnly'],
+  ]) {
+    it(`should select the initial preview mode with ${JSON.stringify(viewerProperties)}`, async function () {
+      // given
+      await act(() => {
+        playground = new Playground({ container, schema, viewerProperties });
+      });
+
+      const select = domQuery('select[aria-label="Preview mode"]', container);
+      const input = domQuery('[aria-label="Form Preview"] input[type="text"]', container);
+
+      // assume
+      expect(select.value).to.equal(mode);
+      expect(input.readOnly).to.equal(mode === 'readOnly');
+      expect(input.disabled).to.equal(mode === 'disabled');
+
+      // when
+      await act(() => changePreviewMode(container, 'editable'));
+
+      // then
+      expect(select.value).to.equal('editable');
+      expect(playground.getForm()._getState().properties).to.include({ readOnly: false, disabled: false });
+    });
+  }
+
+  it('should keep preview mode on schema change', async function () {
+    // given
+    await act(() => {
+      playground = new Playground({ container, schema });
+    });
+
+    await act(() => changePreviewMode(container, 'disabled'));
+
+    // when
+    await act(() => playground.setSchema(otherSchema));
+
+    // then
+    expect(playground.getForm()._getState().properties).to.include({ disabled: true });
+    expect(domQuery('select[aria-label="Preview mode"]', container).value).to.equal('disabled');
+  });
+
   describe('event emitting', function () {
     it('should emit <formPlayground.rendered>', async function () {
       // given
@@ -953,4 +1025,13 @@ function getFieldInstance(form, key) {
     .get('formFieldInstanceRegistry')
     .getAll()
     .find((instance) => instance.id === formField.id);
+}
+
+// helpers //////////
+
+function changePreviewMode(container, mode) {
+  const select = domQuery('select[aria-label="Preview mode"]', container);
+
+  select.value = mode;
+  select.dispatchEvent(new Event('change', { bubbles: true }));
 }
