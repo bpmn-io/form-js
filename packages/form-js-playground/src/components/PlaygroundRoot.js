@@ -44,7 +44,9 @@ export function PlaygroundRoot(config) {
   const formViewerRef = useRef();
   const inputDataRef = useRef();
   const outputDataRef = useRef();
-  const previewModeRef = useRef('editable');
+  const previewModeRef = useRef(
+    viewerProperties?.readOnly ? 'readOnly' : viewerProperties?.disabled ? 'disabled' : 'editable',
+  );
 
   const [showEmbed, setShowEmbed] = useState(false);
   const [schema, setSchema] = useState();
@@ -286,6 +288,7 @@ export function PlaygroundRoot(config) {
               class="fjs-pgl-select"
               aria-label="Preview mode"
               title="Preview mode"
+              value={previewModeRef.current}
               onChange={handlePreviewModeChange}>
               <option value="editable">Editable</option>
               <option value="readOnly">Read-only</option>

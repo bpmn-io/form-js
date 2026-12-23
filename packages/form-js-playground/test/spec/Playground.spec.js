@@ -703,6 +703,34 @@ describe('playground', function () {
     expect(domQuery('[aria-label="Form Preview"] input[type="text"]', container).disabled).to.be.true;
   });
 
+  for (const [viewerProperties, mode] of [
+    [{ readOnly: true }, 'readOnly'],
+    [{ disabled: true }, 'disabled'],
+    [{ readOnly: true, disabled: true }, 'readOnly'],
+  ]) {
+    it(`should select the initial preview mode with ${JSON.stringify(viewerProperties)}`, async function () {
+      // given
+      await act(() => {
+        playground = new Playground({ container, schema, viewerProperties });
+      });
+
+      const select = domQuery('select[aria-label="Preview mode"]', container);
+      const input = domQuery('[aria-label="Form Preview"] input[type="text"]', container);
+
+      // assume
+      expect(select.value).to.equal(mode);
+      expect(input.readOnly).to.equal(mode === 'readOnly');
+      expect(input.disabled).to.equal(mode === 'disabled');
+
+      // when
+      await act(() => changePreviewMode(container, 'editable'));
+
+      // then
+      expect(select.value).to.equal('editable');
+      expect(playground.getForm()._getState().properties).to.include({ readOnly: false, disabled: false });
+    });
+  }
+
   it('should keep preview mode on schema change', async function () {
     // given
     await act(() => {
@@ -716,6 +744,7 @@ describe('playground', function () {
 
     // then
     expect(playground.getForm()._getState().properties).to.include({ disabled: true });
+    expect(domQuery('select[aria-label="Preview mode"]', container).value).to.equal('disabled');
   });
 
   describe('event emitting', function () {
