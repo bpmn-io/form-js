@@ -3,13 +3,17 @@ import { FormRenderContext } from '../../context';
 import { useService } from '../../hooks';
 import { FormField } from '../FormField';
 import { ChildrenRenderer } from './parts/ChildrenRenderer';
+import { FormActionBar } from './parts/FormActionBar';
 
 export function Default(props) {
   const { Empty } = useContext(FormRenderContext);
 
   const paging = useService('paging', false);
+  const formActions = useService('formActions', false);
 
-  const fullProps = { ...props, Empty };
+  const footer = formActions && formActions.isRendered() ? <FormActionBar /> : null;
+
+  const fullProps = { ...props, Empty, footer };
 
   if (paging && paging.isPaged()) {
     return <PagedChildrenRenderer {...fullProps} paging={paging} />;
@@ -24,9 +28,10 @@ const NON_SUBMITTING_INPUT_TYPES = ['button', 'submit', 'reset', 'file'];
  * Renders all pages, showing only the current one. The host application navigates via `paging`.
  */
 function PagedChildrenRenderer(props) {
-  const { field, paging, ...restProps } = props;
+  const { field, paging, footer, ...restProps } = props;
 
   const eventBus = useService('eventBus');
+  const formActions = useService('formActions', false);
 
   const [, forceUpdate] = useReducer((count) => count + 1, 0);
 
@@ -51,7 +56,8 @@ function PagedChildrenRenderer(props) {
   }, [currentPage]);
 
   // <Enter> in a field submits on the last page only; the submit button of a
-  // later, hidden page would otherwise submit the form implicitly
+  // later, hidden page would otherwise submit the form implicitly.
+  // Before the last page, it moves to the next page if the form renders its actions.
   const onKeyDown = (event) => {
     const { target } = event;
 
@@ -66,6 +72,16 @@ function PagedChildrenRenderer(props) {
     }
 
     event.preventDefault();
+
+    const next =
+      footer &&
+      formActions
+        .getAll()
+        .find(({ role, placement, available }) => role === 'next' && placement === 'footer' && available);
+
+    if (next) {
+      formActions.invoke(next.id);
+    }
   };
 
   return (
@@ -75,6 +91,7 @@ function PagedChildrenRenderer(props) {
           <FormField {...restProps} field={page} />
         </div>
       ))}
+      {footer}
     </div>
   );
 }
