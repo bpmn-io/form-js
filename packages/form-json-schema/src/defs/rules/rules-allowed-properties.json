@@ -530,7 +530,7 @@
       "if": {
         "properties": {
           "type": {
-            "const": "page"
+            "enum": ["page", "actions"]
           }
         },
         "required": ["type"]
@@ -549,7 +549,31 @@
             "not": {
               "properties": {
                 "type": {
-                  "const": "page"
+                  "enum": ["page", "actions"]
+                }
+              },
+              "required": ["type"]
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "actions"
+          }
+        },
+        "required": ["type"]
+      },
+      "then": {
+        "properties": {
+          "components": {
+            "items": {
+              "properties": {
+                "type": {
+                  "const": "button"
                 }
               },
               "required": ["type"]

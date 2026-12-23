@@ -4,6 +4,7 @@ import { useService } from '../../hooks';
 import { FormField } from '../FormField';
 import { ChildrenRenderer } from './parts/ChildrenRenderer';
 import { FormActionBar } from './parts/FormActionBar';
+import { getPages } from '../../../features/paging/util';
 
 export function Default(props) {
   const { Empty } = useContext(FormRenderContext);
@@ -86,7 +87,7 @@ function PagedChildrenRenderer(props) {
 
   return (
     <div ref={rootRef} class="fjs-vertical-layout fjs-children fjs-pages" onKeyDown={onKeyDown}>
-      {field.components.map((page) => (
+      {getPages(field).map((page) => (
         <div key={page.id} data-page-id={page.id} hidden={page !== currentPage}>
           <FormField {...restProps} field={page} />
         </div>

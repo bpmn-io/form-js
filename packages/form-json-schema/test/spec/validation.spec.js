@@ -64,6 +64,12 @@ describe('validation', function () {
 
   testForm('page-path-not-allowed');
 
+  testForm('actions');
+
+  testForm('actions-nested-not-allowed');
+
+  testForm('actions-components-not-allowed');
+
   testForm('schemaVersion-not-supported');
 
   testForm('expression-properties');

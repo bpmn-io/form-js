@@ -422,6 +422,30 @@ describe('features/formActions', function () {
         expectActionRow(getButtons(), 'Submit');
       });
 
+      it('should lay out actions field of single-page form in one row', async function () {
+        // when
+        await bootstrapForm({
+          schema: {
+            ...singlePageSchema,
+            components: [
+              ...singlePageSchema.components,
+              {
+                type: 'actions',
+                components: [
+                  { type: 'button', action: 'reset', label: 'Reset', layout: { row: 'Row_actions' } },
+                  { ...signalButton, signal: { name: 'saveDraft' }, layout: { row: 'Row_actions' } },
+                  { ...submitButton, layout: { row: 'Row_actions' } },
+                ],
+              },
+            ],
+          },
+          formActions: { render: true },
+        });
+
+        // then
+        expectActionRow(getButtons(), 'Send');
+      });
+
       it('should keep authored buttons in place', async function () {
         // when
         await bootstrapForm({
@@ -454,6 +478,182 @@ describe('features/formActions', function () {
         expect(rects[1].left).to.eql(rects[0].left);
 
         rects.forEach((rect) => expect(rect.right).to.be.at.most(bar.right));
+      });
+    });
+  });
+
+  describe('actions field', function () {
+    const actionsField = (components) => ({ id: 'Actions_1', type: 'actions', components });
+
+    const withActions = (schema, components) => ({
+      ...schema,
+      components: [...schema.components, actionsField(components)],
+    });
+
+    const pagedSchema = withActions(pagingSchema, [
+      { id: 'Button_back', type: 'button', action: 'previous', label: 'Back' },
+      { id: 'Button_save', type: 'button', action: 'signal', label: 'Save draft', signal: { name: 'saveDraft' } },
+      { id: 'Button_next', type: 'button', action: 'next', label: 'Continue' },
+      { id: 'Button_send', type: 'button', action: 'submit', label: 'Send for {{name}}' },
+    ]);
+
+    const importError = async (schema) => {
+      try {
+        await bootstrapForm({ schema });
+      } catch (error) {
+        return error;
+      }
+    };
+
+    it('should resolve its buttons instead of default actions', async function () {
+      // when
+      await bootstrapForm({ schema: pagedSchema, data: { name: 'Bob', age: 30 } });
+
+      // then
+      expect(
+        form
+          .get('paging')
+          .getState()
+          .pages.map(({ id }) => id),
+      ).to.eql(['Page_person', 'Page_summary']);
+
+      expect(getActions()).to.eql([
+        { id: 'Button_back', role: 'previous', placement: 'footer', available: false },
+        { id: 'Button_save', role: 'signal', placement: 'footer', available: true },
+        { id: 'Button_next', role: 'next', placement: 'footer', available: true },
+        { id: 'Button_send', role: 'submit', placement: 'footer', available: false },
+      ]);
+
+      expect(
+        form
+          .get('formActions')
+          .getAll()
+          .map(({ label }) => label),
+      ).to.eql(['Back', 'Save draft', 'Continue', 'Send for Bob']);
+
+      // when
+      await invoke('Button_next');
+
+      // then
+      expect(getAvailable()).to.eql(['Button_back', 'Button_save', 'Button_send']);
+    });
+
+    it('should resolve no footer actions if empty', async function () {
+      // when
+      await bootstrapForm({ schema: withActions(singlePageSchema, []) });
+
+      // then
+      expect(getActions()).to.be.empty;
+    });
+
+    it('should signal', async function () {
+      // given
+      await bootstrapForm({ schema: pagedSchema, data: { name: 'Bob', age: 30 } });
+
+      const signals = [];
+
+      form.on('signal', (event) => signals.push(event));
+
+      // when
+      const result = await invoke('Button_save');
+
+      // then
+      expect(result).to.be.true;
+      expect(signals.map(({ name }) => name)).to.eql(['saveDraft']);
+    });
+
+    it('should render its buttons in the footer', async function () {
+      // given
+      await bootstrapForm({ schema: pagedSchema, formActions: { render: true }, data: { name: 'Bob', age: 30 } });
+
+      // assume
+      expect(getButtons().map((button) => button.textContent)).to.eql(['Save draft', 'Continue']);
+
+      // when
+      await act(() => getButtons()[1].click());
+
+      // then
+      expect(form.get('paging').getCurrentPage().id).to.eql('Page_summary');
+      expect(getButtons().map((button) => button.textContent)).to.eql(['Back', 'Save draft', 'Send for Bob']);
+    });
+
+    it('should NOT render if rendering is off', async function () {
+      // when
+      await bootstrapForm({ schema: pagedSchema, data: { name: 'Bob', age: 30 } });
+
+      // then
+      expect(container.querySelector('.fjs-form-actions')).not.to.exist;
+      expect(container.querySelector('.fjs-button')).not.to.exist;
+    });
+
+    it('should navigate via inline buttons', async function () {
+      // given
+      const schema = {
+        ...pagingSchema,
+        components: pagingSchema.components.map((page) =>
+          page.id === 'Page_person'
+            ? {
+                ...page,
+                components: [...page.components, { id: 'Button_inline', type: 'button', action: 'next', label: 'Go' }],
+              }
+            : page,
+        ),
+      };
+
+      await bootstrapForm({ schema, data: { name: 'Bob', age: 30 } });
+
+      // when
+      await act(() => container.querySelector('.fjs-form-field-button button').click());
+
+      // then
+      expect(form.get('paging').getCurrentPage().id).to.eql('Page_summary');
+    });
+
+    describe('import', function () {
+      it('should reject if not last at root', async function () {
+        // when
+        const error = await importError({
+          ...singlePageSchema,
+          components: [actionsField([]), ...singlePageSchema.components],
+        });
+
+        // then
+        expect(error.message).to.eql('form actions must be the last component at the root of a form');
+      });
+
+      it('should reject if nested', async function () {
+        // when
+        const error = await importError({
+          type: 'default',
+          components: [{ type: 'group', components: [actionsField([])] }],
+        });
+
+        // then
+        expect(error.message).to.eql('form actions must be the last component at the root of a form');
+      });
+
+      it('should reject if sharing a row', async function () {
+        // when
+        const error = await importError({
+          type: 'default',
+          components: [
+            { type: 'textfield', key: 'name', layout: { row: 'Row_1' } },
+            { ...actionsField([]), layout: { row: 'Row_1' } },
+          ],
+        });
+
+        // then
+        expect(error.message).to.eql('form actions must have a row of their own');
+      });
+
+      it('should reject other than buttons', async function () {
+        // when
+        const error = await importError(
+          withActions({ type: 'default', components: [] }, [{ type: 'textfield', key: 'name' }]),
+        );
+
+        // then
+        expect(error.message).to.eql('form actions can only contain buttons');
       });
     });
   });
