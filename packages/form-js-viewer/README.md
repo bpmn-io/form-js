@@ -121,7 +121,7 @@ A form becomes multi-page if its root components are `page`s. A page behaves lik
 
 Pages hidden by a condition are excluded: they are skipped and contribute no values, files or errors. Included pages stay mounted while off-screen, so their data, defaults and validation apply as in a single-page form. If conditions exclude the current page, the form moves on to the next included page. If they exclude all pages, the form shows no page.
 
-The form renders the current page only; your application renders the navigation, e.g. _Back_, _Next_ and _Submit_ buttons, via the `paging` service:
+The form renders the current page only. Your application renders the navigation, e.g. _Back_, _Next_ and _Submit_ buttons, via the `paging` service, or via [form actions](#form-actions):
 
 ```javascript
 const paging = form.get('paging');
@@ -142,6 +142,37 @@ form.submit(); // validates the whole form, revealing the first page with an err
 `isFirst` and `isLast` tell whether no included page comes before or after the current one. Both hold if there is no current page, i.e. if conditions exclude all pages or the form is single-page. `paging.changed` carries `getState()`. It fires after every import (a single-page form gets `page: null, pages: []`), on navigation, when submit reveals a page with errors, on reset, and when conditions include or exclude pages. It does not fire on value changes that leave the current page and the included pages unchanged, on validation errors, or when the form turns read-only or disabled.
 
 A read-only form navigates without validation. Pressing <kbd>Enter</kbd> in a field submits the form on the last page only.
+
+### Form actions
+
+The `formActions` service tells which actions a form offers, so your application can render them in its own UI:
+
+```javascript
+const formActions = form.get('formActions');
+
+formActions.getAll(); // [ { id, role, label, placement, available, signal? } ]
+formActions.invoke('next'); // runs an available action => true, if it succeeded
+
+// update your UI as the actions change
+form.on('formActions.changed', ({ actions }) => { ... });
+```
+
+An action has a `role`: `previous`, `next`, `submit`, `reset` or `signal`. Each authored button is an `inline` action. The form adds `footer` actions by default: _Back_ and _Next_ on multi-page forms, and _Submit_ unless the form has a submit button of its own.
+
+An action is `available` if it applies on the current page and the form permits it. _Back_ applies after the first page, _Next_ before the last one, and _Submit_ on the last one. A disabled form permits no action. A read-only form permits navigation and signals, but not submit or reset. `formActions.changed` fires after every import and reset, and whenever `getAll()` changes.
+
+To let the form render its footer actions as buttons below the content, enable rendering:
+
+```javascript
+const form = new Form({
+  container,
+  formActions: { render: true },
+});
+```
+
+With rendering enabled, pressing <kbd>Enter</kbd> in a field before the last page moves to the next page. Rendering is off by default, then the form renders no footer actions.
+
+Your application may also ignore form actions and render its own buttons via `paging` and `form.submit()`.
 
 ## Styling
 
