@@ -55,6 +55,14 @@ function Action(props) {
       label: translate('Signal'),
       value: 'signal',
     },
+    {
+      label: translate('Back'),
+      value: 'previous',
+    },
+    {
+      label: translate('Next'),
+      value: 'next',
+    },
   ];
 
   return SelectEntry({

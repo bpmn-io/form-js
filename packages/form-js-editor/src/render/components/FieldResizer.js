@@ -8,11 +8,12 @@ export function FieldResizer(props) {
   const { field } = props;
 
   const fieldResizing = useService('fieldResizing');
+  const formFieldRegistry = useService('formFieldRegistry');
   const formLayouter = useService('formLayouter');
   const translate = useService('translate');
 
-  // pages take a row of their own, at full width
-  if (field.type === 'page') {
+  // pages and form actions take a row of their own, at full width; buttons in form actions fit their labels
+  if (isFullWidth(field) || isActions(formFieldRegistry.get(field._parent))) {
     return null;
   }
 
@@ -36,4 +37,12 @@ export function FieldResizer(props) {
       {handle('right', translate('Drag to resize, double click to reset to auto width'))}
     </>
   );
+}
+
+function isFullWidth(field) {
+  return field.type === 'page' || isActions(field);
+}
+
+function isActions(field) {
+  return !!field && field.type === 'actions';
 }

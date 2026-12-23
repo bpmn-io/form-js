@@ -301,7 +301,7 @@ describe('properties panel', function () {
           // then
           const options = Array.from(input.options).map(({ value }) => value);
 
-          expect(options).to.eql(['submit', 'reset', 'signal']);
+          expect(options).to.eql(['submit', 'reset', 'signal', 'previous', 'next']);
         });
 
         it('should remove signal when changing action', function () {
