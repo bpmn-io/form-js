@@ -689,6 +689,30 @@ describe('properties panel', function () {
             values: OPTIONS_SOURCES_DEFAULTS[OPTIONS_SOURCES.STATIC],
           });
         });
+
+        it('should translate the default option when switching to static source', function () {
+          // given
+          const editFieldSpy = spy();
+
+          const translate = (template) => (template === 'Value' ? 'Wert' : template);
+
+          const field = { type: 'select', id: 'select', key: 'select', valuesKey: 'options' };
+
+          bootstrapPropertiesPanel({
+            container,
+            editField: editFieldSpy,
+            field,
+            services: { translate },
+          });
+
+          // when
+          fireEvent.input(screen.getByLabelText('Type'), { target: { value: OPTIONS_SOURCES.STATIC } });
+
+          // then
+          expect(editFieldSpy).to.have.been.calledOnceWith(field, {
+            values: [{ label: 'Wert', value: 'value' }],
+          });
+        });
       });
 
       describe('dynamic options', function () {
