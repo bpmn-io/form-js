@@ -774,6 +774,26 @@ describe('GeneralGroup', function () {
       expect(editFieldSpy).to.have.been.calledOnce;
       expect(field.action).to.equal('reset');
     });
+
+    it('should offer page navigation', function () {
+      // given
+      const field = { type: 'button', action: 'next' };
+
+      // when
+      const { container } = renderGeneralGroup({ field });
+
+      // then
+      const actionInput = findSelect('action', container);
+
+      expect([...actionInput.options].map(({ value }) => value)).to.eql([
+        'submit',
+        'reset',
+        'signal',
+        'previous',
+        'next',
+      ]);
+      expect(actionInput.value).to.equal('next');
+    });
   });
 
   describe('text', function () {

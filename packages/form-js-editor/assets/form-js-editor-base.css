@@ -259,6 +259,17 @@
   margin-inline: 0;
 }
 
+/* buttons in form actions fit their labels and wrap, as the form renders them */
+.fjs-editor-container .fjs-form-field-actions .fjs-layout-row {
+  flex-wrap: wrap;
+}
+
+.fjs-editor-container .fjs-form-field-actions .fjs-layout-column {
+  flex: 0 0 auto;
+  inline-size: auto;
+  max-inline-size: 100%;
+}
+
 /* a receiving group gets a darker frame; the form is never marked */
 .fjs-editor-container .fjs-editor-field.fjs-editor-drop-target > .fjs-form-field-grouplike {
   outline: 1px solid var(--color-editor-muted);
@@ -564,6 +575,13 @@
 .fjs-editor-container .fjs-editor-field.fjs-editor-enclosing-page > .fjs-form-field-grouplike {
   outline: 1px solid var(--color-editor-drop-line);
   box-shadow: 0 0 0 1px var(--color-editor-drop-line);
+}
+
+/* form actions stay at the root, below the enclosing page (cf. PagingBehavior) */
+.fjs-editor-container
+  .fjs-editor-enclosing-page
+  .fjs-layout-row:has(> .fjs-layout-column > [data-field-type='actions']) {
+  display: none;
 }
 
 .fjs-editor-container .fjs-editor-overlay,

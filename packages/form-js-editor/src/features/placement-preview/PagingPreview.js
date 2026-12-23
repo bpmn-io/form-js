@@ -60,7 +60,8 @@ export class PagingPreview {
       return false;
     }
 
-    return form.components.length > 0 && !form.components.some(isPage);
+    // form actions stay at the root, cf. `PagingBehavior`
+    return form.components.some((component) => component.type !== 'actions') && !form.components.some(isPage);
   }
 }
 

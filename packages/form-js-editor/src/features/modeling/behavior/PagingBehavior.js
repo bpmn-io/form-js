@@ -3,6 +3,7 @@ import CommandInterceptor from 'diagram-js/lib/command/CommandInterceptor';
 /**
  * Turns a form into a multi-page form once it gets its first page:
  * the other content of the form moves into that page, keeping its rows.
+ * Form actions stay at the root.
  */
 export class PagingBehavior extends CommandInterceptor {
   constructor(eventBus, formFieldRegistry, formLayouter, modeling) {
@@ -27,7 +28,11 @@ export class PagingBehavior extends CommandInterceptor {
 
         formLayouter
           .getRows(form.id)
-          .map((row) => row.components.filter((id) => id !== formField.id).map((id) => formFieldRegistry.get(id)))
+          .map((row) =>
+            row.components
+              .map((id) => formFieldRegistry.get(id))
+              .filter((component) => component !== formField && component.type !== 'actions'),
+          )
           .filter((formFields) => formFields.length)
           .forEach((formFields) => modeling.moveFormFields(formFields, formField, { kind: 'row' }));
       },

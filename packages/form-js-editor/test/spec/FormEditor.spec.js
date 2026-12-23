@@ -134,6 +134,37 @@ describe('FormEditor', function () {
       expect(selection.get()).to.be.null;
       expect(getToggle()).to.exist;
     });
+
+    it('should NOT enclose form actions via the Multi-page toggle', async function () {
+      // given
+      await bootstrapFormEditor({
+        container,
+        schema: {
+          type: 'default',
+          components: [
+            { id: 'Page_1', type: 'page', components: [] },
+            { id: 'Actions_1', type: 'actions', components: [] },
+          ],
+        },
+      });
+
+      const form = formEditor.get('formFieldRegistry').getForm();
+
+      const toggle = () => act(() => fireEvent.click(container.querySelector('input[name="paging"]')));
+
+      // when
+      await toggle();
+
+      // then
+      expect(form.components.map(({ type }) => type)).to.eql(['actions']);
+
+      // when
+      await toggle();
+
+      // then
+      expect(form.components.map(({ type }) => type)).to.eql(['page', 'actions']);
+      expect(form.components[0].components).to.be.empty;
+    });
   });
 
   it('should render compact', async function () {
@@ -1932,6 +1963,124 @@ describe('FormEditor', function () {
 
           // then
           expect(getTypeEntry('page')).to.exist;
+        });
+      });
+
+      describe('form actions', function () {
+        const actionsField = {
+          id: 'Actions_1',
+          type: 'actions',
+          layout: { row: 'Row_actions' },
+          components: [{ id: 'Button_1', type: 'button', action: 'submit', label: 'Submit' }],
+        };
+
+        // activated via <Enter> or <Space>
+        const activatePaletteEntry = (type) => {
+          dispatchMouseEvent(container.querySelector(`.fjs-palette-field[data-field-type="${type}"]`), 'click', {
+            detail: 0,
+          });
+        };
+
+        const getRootTypes = () => formEditor.getSchema().components.map(({ type }) => type);
+
+        it('should keep form actions out of the enclosing preview', async function () {
+          // given
+          await bootstrapFormEditor({
+            schema: { ...singlePageSchema, components: [...singlePageSchema.components, actionsField] },
+            container,
+          });
+
+          // when
+          startDrag(getPageEntry());
+          await act(() => moveDrag(center(getFieldNode('Textfield_2'))));
+
+          // then
+          const preview = getEnclosePreview();
+
+          expect(preview).to.exist;
+          expect(preview.querySelectorAll('.fjs-editor-field[data-id^="Textfield"]')).to.have.length(3);
+          expect(getFieldNode('Actions_1').getClientRects()).to.have.length(0);
+
+          // when
+          await act(() => endDrag(center(getFieldNode('Textfield_2'))));
+
+          // then
+          expect(getRootTypes()).to.eql(['page', 'actions']);
+
+          await waitFor(() => expect(getFieldNode('Actions_1').getClientRects()).to.have.length(1));
+        });
+
+        it('should add and select form actions on palette keyboard activation', async function () {
+          // given
+          await bootstrapFormEditor({ schema: pagedSchema, container });
+
+          // when
+          activatePaletteEntry('actions');
+
+          // then
+          const actions = formEditor.get('formFieldRegistry').getForm().components.at(-1);
+
+          expect(getRootTypes()).to.eql(['page', 'page', 'actions']);
+          expect(actions.components.map(({ action }) => action)).to.eql(['previous', 'next', 'submit']);
+          expect(formEditor.get('selection').get()).to.equal(actions);
+        });
+
+        it('should NOT add second form actions on palette keyboard activation', async function () {
+          // given
+          await bootstrapFormEditor({
+            schema: { ...singlePageSchema, components: [...singlePageSchema.components, actionsField] },
+            container,
+          });
+
+          // when
+          activatePaletteEntry('actions');
+
+          // then
+          expect(getRootTypes()).to.eql(['textfield', 'textfield', 'textfield', 'actions']);
+        });
+
+        it('should lay out buttons by their labels, wrapping', async function () {
+          // given
+          container.style.width = '1400px';
+
+          const labels = ['Back', 'Save as draft for later', 'Discard all changes', 'Continue', 'Submit the form'];
+
+          await bootstrapFormEditor({
+            schema: {
+              ...singlePageSchema,
+              components: [
+                ...singlePageSchema.components,
+                {
+                  ...actionsField,
+                  components: labels.map((label, index) => ({
+                    id: `Button_${index}`,
+                    type: 'button',
+                    action: 'submit',
+                    label,
+                    layout: { row: 'Row_buttons' },
+                  })),
+                },
+              ],
+            },
+            container,
+          });
+
+          // then
+          const actions = getFieldNode('Actions_1').querySelector('.fjs-form-field-actions').getBoundingClientRect();
+          const rects = labels.map((_, index) =>
+            getFieldNode(`Button_${index}`).querySelector('button').getBoundingClientRect(),
+          );
+
+          // natural widths, side by side
+          expect(rects[1].left).to.be.above(rects[0].right);
+          expect(rects[1].top).to.eql(rects[0].top);
+
+          // wrapping, aligned to the start
+          expect(rects.at(-1).top).to.be.above(rects[0].top);
+          expect(Math.min(...rects.map(({ left }) => left))).to.eql(rects[0].left);
+
+          // never beyond the container
+          rects.forEach((rect) => expect(rect.right).to.be.at.most(actions.right));
         });
       });
     });

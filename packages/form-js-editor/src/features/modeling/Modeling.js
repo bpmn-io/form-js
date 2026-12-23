@@ -79,6 +79,8 @@ export class Modeling {
 
     this._assertPosition(parent, position);
 
+    position = this._getPosition(parent, position, [attrs]);
+
     const formField = this._fieldFactory.create({
       ...attrs,
       _parent: parent.id,
@@ -136,6 +138,8 @@ export class Modeling {
 
     this._assertPosition(newParent, position);
 
+    position = this._getPosition(newParent, position, [formField]);
+
     const context = {
       formField,
       target: newParent,
@@ -155,6 +159,8 @@ export class Modeling {
    */
   moveFormFields(formFields, newParent, position) {
     this._assertPosition(newParent, position);
+
+    position = this._getPosition(newParent, position, formFields);
 
     const context = {
       formFields,
@@ -177,6 +183,32 @@ export class Modeling {
    */
   resizeFormField(formField, columns, hints = {}) {
     this._commandStack.execute('formField.resize', { formField, columns, hints });
+  }
+
+  /**
+   * Form fields added to the end of a form go above its form actions, which stay last.
+   *
+   * @param {Object} parent
+   * @param {FormFieldPosition|undefined} position
+   * @param {Array<Object>} formFields
+   *
+   * @return {FormFieldPosition|undefined}
+   */
+  _getPosition(parent, position, formFields) {
+    if (parent._parent || (position && !isUndefined(position.index)) || formFields.some(isActions)) {
+      return position;
+    }
+
+    const actions = (parent.components || []).find(isActions);
+
+    if (!actions) {
+      return position;
+    }
+
+    return {
+      kind: 'row',
+      index: this._formLayouter.getRows(parent.id).findIndex((row) => row.components.includes(actions.id)),
+    };
   }
 
   /**
@@ -293,4 +325,8 @@ Modeling.$inject = ['commandStack', 'eventBus', 'formEditor', 'formFieldRegistry
 
 function isInRange(index, max) {
   return Number.isInteger(index) && index >= 0 && index <= max;
+}
+
+function isActions(formField) {
+  return formField.type === 'actions';
 }
