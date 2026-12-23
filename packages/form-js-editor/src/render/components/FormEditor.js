@@ -160,7 +160,7 @@ function Element(props) {
       const id = fieldEl.dataset.id;
 
       if (id === field.id) {
-        selection.toggle(field);
+        selection.set(field);
       }
     },
     [field, selection],
@@ -195,7 +195,7 @@ function Element(props) {
   const onKeyPress = (event) => {
     if (event.key === 'Enter') {
       event.stopPropagation();
-      selection.toggle(field);
+      selection.set(field);
     }
   };
 

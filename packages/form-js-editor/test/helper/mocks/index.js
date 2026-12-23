@@ -74,6 +74,10 @@ export class SelectionMock {
   get() {
     return this._selection;
   }
+
+  set(selection) {
+    this._selection = selection;
+  }
 }
 
 export class FormFieldRegistryMock {
@@ -91,6 +95,7 @@ export class FormFieldRegistryMock {
   getAll() {
     return [];
   }
+  getForm() {}
   forEach() {}
   clear() {}
 }

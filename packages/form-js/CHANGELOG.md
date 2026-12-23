@@ -7,6 +7,7 @@ All notable changes to [form-js](https://github.com/bpmn-io/form-js) are documen
 _**Note:** Yet to be released changes appear here._
 
 * `FEAT`: remove the selected form field on `Delete` / `Backspace` ([#1615](https://github.com/bpmn-io/form-js/pull/1615))
+* `FEAT`: select the next form field, the previous one or the parent when removing the selection; keep form fields selected when clicking them again ([#1615](https://github.com/bpmn-io/form-js/pull/1615))
 * `FEAT`: search palette entries like diagram-js, ranked by label, type and `search` keywords ([#1615](https://github.com/bpmn-io/form-js/pull/1615))
 
 ### Breaking Changes
@@ -27,6 +28,8 @@ _**Note:** Yet to be released changes appear here._
   modeling.removeFormField(formField);
   ```
 
+* Modeling commands no longer change the selection: adding or moving a form field does not select it, removing a form field does not select a neighbor, and undo / redo do not select either; removing the selected form field selects the form. User interactions select what they create, and `editorActions.trigger('removeSelection')` selects the next form field.
+* The selection never contains the form; `null` means the form is selected. `selection.changed` fires with `selection: null` instead of the form.
 * The `formLayoutValidator` service is removed; use `rules.check('formField.resize', { formField, columns })` instead.
 
 ## 2.3.0

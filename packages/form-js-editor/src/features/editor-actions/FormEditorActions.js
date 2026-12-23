@@ -48,7 +48,7 @@ export class FormEditorActions extends EditorActions {
       });
     }
 
-    if (selection && modeling) {
+    if (formFieldRegistry && selection && modeling) {
       // @ts-ignore
       this.register('removeSelection', () => {
         const formField = selection.get();
@@ -57,7 +57,11 @@ export class FormEditorActions extends EditorActions {
           return false;
         }
 
+        const next = getNextSelection(formField, formFieldRegistry);
+
         modeling.removeFormField(formField);
+
+        selection.set(next);
 
         return true;
       });
@@ -66,3 +70,21 @@ export class FormEditorActions extends EditorActions {
 }
 
 FormEditorActions.$inject = ['eventBus', 'injector'];
+
+// helpers //////////
+
+/**
+ * @param {Object} formField
+ * @param {import('../../core/FormFieldRegistry').FormFieldRegistry} formFieldRegistry
+ *
+ * @return {Object} the next sibling, else the previous one, else the parent
+ */
+function getNextSelection(formField, formFieldRegistry) {
+  const parent = formFieldRegistry.get(formField._parent);
+
+  const { components } = parent;
+
+  const index = components.indexOf(formField);
+
+  return components[index + 1] || components[index - 1] || parent;
+}

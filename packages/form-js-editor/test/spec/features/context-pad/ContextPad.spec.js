@@ -143,11 +143,13 @@ describe('features/context-pad', function () {
       expect(entries.delete.title).to.eql('Remove form field');
     }));
 
-    it('should remove field on action', inject(function (formFieldContextActions, formFieldRegistry) {
+    it('should remove field on action', inject(function (formFieldContextActions, formFieldRegistry, selection) {
       // given
       const textfield = formFieldRegistry.get('Textfield_1');
+
+      selection.set(textfield);
+
       const entries = formFieldContextActions.getEntries(textfield);
-      const initialCount = formFieldRegistry.getAll().length;
 
       const mockEvent = { stopPropagation: () => {} };
 
@@ -155,8 +157,26 @@ describe('features/context-pad', function () {
       entries.delete.action(mockEvent);
 
       // then
-      expect(formFieldRegistry.getAll().length).to.be.lessThan(initialCount);
       expect(formFieldRegistry.get('Textfield_1')).not.to.exist;
+    }));
+
+    it('should select next form field on action', inject(function (
+      formFieldContextActions,
+      formFieldRegistry,
+      selection,
+    ) {
+      // given
+      const textfield = formFieldRegistry.get('Textfield_1');
+
+      selection.set(textfield);
+
+      const entries = formFieldContextActions.getEntries(textfield);
+
+      // when
+      entries.delete.action({ stopPropagation: () => {} });
+
+      // then
+      expect(selection.get()).to.equal(formFieldRegistry.get('Textfield_2'));
     }));
 
     it('should interpolate the field label into the title', inject(function (
