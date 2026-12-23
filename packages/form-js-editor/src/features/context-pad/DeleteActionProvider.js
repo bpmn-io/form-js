@@ -2,12 +2,12 @@
  * A context pad provider that contributes the delete action for form fields.
  *
  * @param {import('./FormFieldContextActions').FormFieldContextActions} formFieldContextActions
- * @param {import('../modeling/Modeling').Modeling} modeling
+ * @param {import('../editor-actions/FormEditorActions').FormEditorActions} editorActions
  * @param {import('../../core/FormFieldEntries').FormFieldEntries} formFieldEntries
  */
 export class DeleteActionProvider {
-  constructor(formFieldContextActions, modeling, formFieldEntries, translate) {
-    this._modeling = modeling;
+  constructor(formFieldContextActions, editorActions, formFieldEntries, translate) {
+    this._editorActions = editorActions;
     this._formFieldEntries = formFieldEntries;
     this._translate = translate;
 
@@ -23,7 +23,7 @@ export class DeleteActionProvider {
       return {};
     }
 
-    const modeling = this._modeling;
+    const editorActions = this._editorActions;
     const formFieldEntries = this._formFieldEntries;
     const translate = this._translate;
 
@@ -32,7 +32,8 @@ export class DeleteActionProvider {
         action: (event) => {
           event.stopPropagation();
 
-          modeling.removeFormField(formField);
+          // the context pad shows for the selected form field only
+          editorActions.trigger('removeSelection');
         },
         title: getRemoveButtonTitle(formField, formFieldEntries, translate),
         icon: 'delete',
@@ -42,7 +43,7 @@ export class DeleteActionProvider {
   }
 }
 
-DeleteActionProvider.$inject = ['formFieldContextActions', 'modeling', 'formFieldEntries', 'translate'];
+DeleteActionProvider.$inject = ['formFieldContextActions', 'editorActions', 'formFieldEntries', 'translate'];
 
 // helpers //////////
 

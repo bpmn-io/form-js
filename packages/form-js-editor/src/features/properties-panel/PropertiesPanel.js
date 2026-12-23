@@ -15,7 +15,7 @@ export function PropertiesPanel() {
   const eventBus = useService('eventBus');
   const modeling = useService('modeling');
   const selection = useService('selection');
-  const formEditor = useService('formEditor');
+  const formFieldRegistry = useService('formFieldRegistry');
   const formFields = useService('formFields');
   const propertiesPanel = useService('propertiesPanel');
   const propertiesPanelConfig = useService('config.propertiesPanel') || EMPTY;
@@ -23,7 +23,7 @@ export function PropertiesPanel() {
 
   const { feelPopupContainer } = propertiesPanelConfig;
 
-  const [state, setState] = useState({ selectedFormField: selection.get() || formEditor._getState().schema });
+  const [state, setState] = useState({ selectedFormField: selection.get() || formFieldRegistry.getForm() });
 
   const selectedFormField = state.selectedFormField;
 
@@ -31,14 +31,14 @@ export function PropertiesPanel() {
     (field) => {
       // TODO(skaiir): rework state management, re-rendering the whole properties panel is not the way to go
       // https://github.com/bpmn-io/form-js/issues/686
-      setState({ selectedFormField: selection.get() || formEditor._getState().schema });
+      setState({ selectedFormField: selection.get() || formFieldRegistry.getForm() });
 
       // notify interested parties on property panel updates
       eventBus.fire('propertiesPanel.updated', {
         formField: field,
       });
     },
-    [eventBus, formEditor, selection],
+    [eventBus, formFieldRegistry, selection],
   );
 
   useLayoutEffect(() => {

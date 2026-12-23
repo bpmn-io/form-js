@@ -29,14 +29,16 @@ export class Dragging {
    * @param { import('../../core/EventBus').EventBus } eventBus
    * @param { import('../modeling/Modeling').Modeling } modeling
    * @param { import('@bpmn-io/form-js-viewer').PathRegistry } pathRegistry
+   * @param { import('../selection/Selection').Selection } selection
    */
-  constructor(formFieldRegistry, formLayouter, rules, eventBus, modeling, pathRegistry) {
+  constructor(formFieldRegistry, formLayouter, rules, eventBus, modeling, pathRegistry, selection) {
     this._formFieldRegistry = formFieldRegistry;
     this._formLayouter = formLayouter;
     this._rules = rules;
     this._eventBus = eventBus;
     this._modeling = modeling;
     this._pathRegistry = pathRegistry;
+    this._selection = selection;
   }
 
   /**
@@ -111,12 +113,16 @@ export class Dragging {
     const formField = this._formFieldRegistry.get(formFieldNode.dataset.id);
 
     this._modeling.moveFormField(formField, targetFormField, position);
+
+    this._selection.set(formField);
   }
 
   createNewField(element, targetFormField, position) {
     const type = element.dataset.fieldType;
 
-    this._modeling.addFormField({ type }, targetFormField, position);
+    const formField = this._modeling.addFormField({ type }, targetFormField, position);
+
+    this._selection.set(formField);
   }
 
   handleRowDrop(el, target, source, sibling) {
@@ -316,7 +322,15 @@ export class Dragging {
   }
 }
 
-Dragging.$inject = ['formFieldRegistry', 'formLayouter', 'rules', 'eventBus', 'modeling', 'pathRegistry'];
+Dragging.$inject = [
+  'formFieldRegistry',
+  'formLayouter',
+  'rules',
+  'eventBus',
+  'modeling',
+  'pathRegistry',
+  'selection',
+];
 
 // helper //////////
 

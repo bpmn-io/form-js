@@ -1355,8 +1355,8 @@ describe('FormEditor', function () {
       // when
       startDragging(container, rowDragger);
       moveDragging(container, {
-        clientX: bounds.x,
-        clientY: bounds.y,
+        clientX: bounds.x + 10,
+        clientY: bounds.y + bounds.height - 5,
       });
 
       endDragging(container);

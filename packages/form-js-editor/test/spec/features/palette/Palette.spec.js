@@ -10,6 +10,7 @@ import { FormFieldEntries } from '../../../../src/core/FormFieldEntries';
 import { expectNoViolations, insertStyles } from '../../../TestHelper';
 
 import { MockEditorContext } from '../../../helper';
+import { SelectionMock } from '../../../helper/mocks';
 
 insertStyles();
 
@@ -322,17 +323,22 @@ describe('palette', function () {
   describe('keyboard support', function () {
     it('should add entry on ENTER', async function () {
       // given
-      const spy = sinon.spy();
+      const formField = { type: 'textfield', id: 'Textfield_1' };
+
+      const spy = sinon.stub().returns(formField);
 
       const schema = {
         components: [],
       };
+
+      const selection = new SelectionMock();
 
       const result = createPalette({
         container,
         services: {
           modeling: { addFormField: spy },
           formEditor: { _getState: () => ({ schema }) },
+          selection,
         },
       });
 
@@ -344,6 +350,9 @@ describe('palette', function () {
 
       // then
       expect(spy).to.have.been.calledOnceWith({ type: 'textfield' }, schema);
+
+      // added form field is selected
+      expect(selection.get()).to.equal(formField);
     });
 
     it('should add entry to last position', async function () {

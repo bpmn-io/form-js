@@ -5,6 +5,7 @@ export function PaletteEntry(props) {
 
   const modeling = useService('modeling');
   const formEditor = useService('formEditor');
+  const selection = useService('selection');
   const translate = useService('translate');
 
   const Icon = getPaletteIcon({ icon, iconUrl, label, type });
@@ -16,7 +17,9 @@ export function PaletteEntry(props) {
       const { schema } = formEditor._getState();
 
       // add new form field as last row
-      modeling.addFormField({ type }, schema);
+      const formField = modeling.addFormField({ type }, schema);
+
+      selection.set(formField);
     }
   };
 
