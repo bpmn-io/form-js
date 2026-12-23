@@ -1,5 +1,5 @@
 import isEqual from 'lodash/isEqual';
-import { groupBy } from 'min-dash';
+import { groupBy, merge } from 'min-dash';
 
 import { buildExpressionContext, clone } from '../../util';
 import { isActionOnPage } from './util';
@@ -9,6 +9,8 @@ import { isActionOnPage } from './util';
  * @typedef { { action: FormAction, field?: Object, instance?: Object } } ResolvedAction
  */
 
+const NAVIGATION_ROLES = ['previous', 'next'];
+
 const DEFAULT_LABELS = {
   previous: 'Back',
   next: 'Next',
@@ -17,7 +19,8 @@ const DEFAULT_LABELS = {
 
 /**
  * Resolves the actions a form offers: the buttons it renders in place (`inline`)
- * and the default _Back_, _Next_ and _Submit_ (`footer`), with their availability.
+ * and its `footer` actions, with their availability. The footer actions are the buttons
+ * of the form's `actions` field or, without one, the default _Back_, _Next_ and _Submit_.
  *
  * The form renders `footer` actions only with `formActions: { render: true }`;
  * otherwise the host application renders them from `getAll()`, updated on `formActions.changed`.
@@ -29,6 +32,7 @@ export class FormActions {
     eventBus,
     formFieldRegistry,
     formFieldInstanceRegistry,
+    conditionChecker,
     injector,
     templating,
     translate,
@@ -36,6 +40,7 @@ export class FormActions {
     this._render = config.render === true;
 
     this._form = form;
+    this._conditionChecker = conditionChecker;
     this._formFieldRegistry = formFieldRegistry;
     this._formFieldInstanceRegistry = formFieldInstanceRegistry;
     this._paging = injector.get('paging', false);
@@ -164,9 +169,24 @@ export class FormActions {
     /** @type {Array<ResolvedAction>} */
     const resolved = [];
 
+    // navigation remains available in read-only forms
+    const isAllowed = (role, field) =>
+      enabled &&
+      (role === 'signal' ? !!(field.signal && field.signal.name) : NAVIGATION_ROLES.includes(role) || !readOnly);
+
+    const getSignal = (role, field) => (role === 'signal' && field.signal ? { signal: clone(field.signal) } : {});
+
     let hasSubmit = false;
+    /** @type {Object|null} */
+    let actionsField = null;
 
     const visit = (field, page, repeated) => {
+      if (field.type === 'actions') {
+        actionsField = field;
+
+        return;
+      }
+
       if (field.type !== 'button') {
         (field.components || []).forEach((child) =>
           visit(child, field.type === 'page' ? field : page, repeated || field.isRepeating),
@@ -187,20 +207,44 @@ export class FormActions {
           action: {
             id: repeated ? instance.instanceId : field.id,
             role,
-            label: this._evaluateLabel(field.label || '', instance),
+            label: this._evaluateLabel(field.label || '', instance && instance.expressionContextInfo),
             placement: 'inline',
             available:
               !!instance &&
               (!page || page === pageState.page) &&
-              enabled &&
-              (role === 'signal' ? !!(field.signal && field.signal.name) : !readOnly),
-            ...(role === 'signal' && field.signal ? { signal: clone(field.signal) } : {}),
+              (!NAVIGATION_ROLES.includes(role) || isActionOnPage(role, pageState)) &&
+              isAllowed(role, field),
+            ...getSignal(role, field),
           },
         });
       });
     };
 
     visit(form, null, false);
+
+    // the buttons of the actions field replace the defaults
+    if (actionsField) {
+      const contextInfo = this._getRootContextInfo();
+
+      actionsField.components.forEach((field) => {
+        const role = field.action || 'submit';
+
+        resolved.push({
+          field,
+          instance: { indexes: {} },
+          action: {
+            id: field.id,
+            role,
+            label: this._evaluateLabel(field.label || '', contextInfo),
+            placement: 'footer',
+            available: isActionOnPage(role, pageState) && isAllowed(role, field),
+            ...getSignal(role, field),
+          },
+        });
+      });
+
+      return resolved;
+    }
 
     // the default submit applies unless the form has one of its own, rendered or not
     const defaults = [...(paged ? ['previous', 'next'] : []), ...(hasSubmit ? [] : ['submit'])];
@@ -212,7 +256,7 @@ export class FormActions {
           role: /** @type {FormAction['role']} */ (role),
           label: this._translate(DEFAULT_LABELS[role]),
           placement: 'footer',
-          available: isActionOnPage(role, pageState) && enabled && (role !== 'submit' || !readOnly),
+          available: isActionOnPage(role, pageState) && isAllowed(role),
         },
       });
     });
@@ -220,16 +264,27 @@ export class FormActions {
     return resolved;
   }
 
-  _evaluateLabel(label, instance) {
-    if (!instance || !this._templating.isTemplate(label)) {
+  _evaluateLabel(label, contextInfo) {
+    if (!contextInfo || !this._templating.isTemplate(label)) {
       return label;
     }
 
-    const evaluated = this._templating.evaluate(label, buildExpressionContext(instance.expressionContextInfo), {
+    const evaluated = this._templating.evaluate(label, buildExpressionContext(contextInfo), {
       debug: true,
     });
 
     return evaluated.split('\n')[0];
+  }
+
+  /**
+   * @returns {Object} the expression context information of the form root, as it renders
+   */
+  _getRootContextInfo() {
+    const { data, initialData } = this._form._getState();
+
+    const filteredData = merge(clone(initialData || {}), this._conditionChecker.applyConditions(data, data));
+
+    return { this: filteredData, data: filteredData, i: [], parent: null };
   }
 
   /**
@@ -252,6 +307,7 @@ FormActions.$inject = [
   'eventBus',
   'formFieldRegistry',
   'formFieldInstanceRegistry',
+  'conditionChecker',
   'injector',
   'templating',
   'translate',

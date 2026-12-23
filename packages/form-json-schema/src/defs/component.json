@@ -61,10 +61,10 @@
     },
     "action": {
       "$id": "#/component/action",
-      "description": "A button can either trigger a submit, a reset or a signal action. Defaults to submit.",
+      "description": "A button can either trigger a submit, a reset, a signal, or navigate to the previous or next page. Defaults to submit.",
       "default": "submit",
       "type": "string",
-      "enum": ["submit", "reset", "signal"]
+      "enum": ["submit", "reset", "signal", "previous", "next"]
     },
     "signal": {
       "$id": "#/component/signal",

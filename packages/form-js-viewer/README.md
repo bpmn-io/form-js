@@ -159,6 +159,27 @@ form.on('formActions.changed', ({ actions }) => { ... });
 
 An action has a `role`: `previous`, `next`, `submit`, `reset` or `signal`. Each authored button is an `inline` action. The form adds `footer` actions by default: _Back_ and _Next_ on multi-page forms, and _Submit_ unless the form has a submit button of its own.
 
+To choose the footer actions, add an `actions` field as the last root component. Its buttons replace the defaults; without buttons, the form has no footer actions. It may contain buttons only and appears at most once, in a row of its own:
+
+```json
+{
+  "type": "default",
+  "components": [
+    { "type": "page", "label": "Person", "components": [ ... ] },
+    { "type": "page", "label": "Summary", "components": [ ... ] },
+    {
+      "type": "actions",
+      "components": [
+        { "type": "button", "action": "previous", "label": "Back" },
+        { "type": "button", "action": "signal", "label": "Save draft", "signal": { "name": "saveDraft" } },
+        { "type": "button", "action": "next", "label": "Next" },
+        { "type": "button", "action": "submit", "label": "Submit" }
+      ]
+    }
+  ]
+}
+```
+
 An action is `available` if it applies on the current page and the form permits it. _Back_ applies after the first page, _Next_ before the last one, and _Submit_ on the last one. A disabled form permits no action. A read-only form permits navigation and signals, but not submit or reset. `formActions.changed` fires after every import and reset, and whenever `getAll()` changes.
 
 To let the form render its footer actions as buttons below the content, enable rendering:
