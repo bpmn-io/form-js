@@ -44,6 +44,7 @@ export function PlaygroundRoot(config) {
   const formViewerRef = useRef();
   const inputDataRef = useRef();
   const outputDataRef = useRef();
+  const recreatePreviewRef = useRef();
   const previewModeRef = useRef(
     viewerProperties?.readOnly ? 'readOnly' : viewerProperties?.disabled ? 'disabled' : 'editable',
   );
@@ -51,9 +52,7 @@ export function PlaygroundRoot(config) {
   const [showEmbed, setShowEmbed] = useState(false);
   const [schema, setSchema] = useState();
   const [data, setData] = useState();
-  const [previewMode, setPreviewMode] = useState(previewModeRef.current);
-  const [pagingState, setPagingState] = useState(null);
-  const [renderHostButtons, setRenderHostButtons] = useState(true);
+  const [renderFormActions, setRenderFormActions] = useState(true);
 
   const load = useCallback((schema, data) => {
     formEditorRef.current.importSchema(schema, data);
@@ -73,18 +72,48 @@ export function PlaygroundRoot(config) {
       contentAttributes: { 'aria-label': 'Form Output', tabIndex: 0 },
     }));
 
-    const formViewer = (formViewerRef.current = new Form({
-      container: viewerContainerRef.current,
-      additionalModules: [...(additionalModules || []), ...(viewerAdditionalModules || [])],
-      properties: {
-        ...getPreviewModeProperties(previewModeRef.current),
-        ...(viewerProperties || {}),
-        ariaLabel: 'Form Preview',
-      },
-    }));
+    const createPreview = (renderActions) => {
+      const formViewer = (formViewerRef.current = new Form({
+        container: viewerContainerRef.current,
+        additionalModules: [...(additionalModules || []), ...(viewerAdditionalModules || [])],
+        formActions: { render: renderActions },
+        properties: {
+          ...getPreviewModeProperties(previewModeRef.current),
+          ...(viewerProperties || {}),
+          ariaLabel: 'Form Preview',
+        },
+      }));
 
-    // the playground is the host of a multi-page form: it renders the navigation
-    formViewer.on('paging.changed', (state) => setPagingState(state));
+      const updateOutputData = () => {
+        const submitData = formViewer._getSubmitData();
+        outputDataEditor.setValue(toString(submitData));
+      };
+
+      // pipe viewer changes to output data editor
+      formViewer.on('changed', updateOutputData);
+      formViewer.on('formFieldInstance.added', updateOutputData);
+      formViewer.on('formFieldInstance.removed', updateOutputData);
+
+      return formViewer;
+    };
+
+    createPreview(true);
+
+    // embed the form in another way, keeping what the user entered
+    recreatePreviewRef.current = async (renderActions) => {
+      const { schema, data } = formViewerRef.current._getState();
+      const page = formViewerRef.current.get('paging').getCurrentPage();
+
+      formViewerRef.current.destroy();
+
+      const formViewer = createPreview(renderActions);
+
+      if (schema) {
+        await formViewer.importSchema(schema, data);
+
+        page && formViewer.get('paging')._setCurrentPage(page.id);
+      }
+    };
 
     const formEditor = (formEditorRef.current = new FormEditor({
       container: editorContainerRef.current,
@@ -144,16 +173,6 @@ export function PlaygroundRoot(config) {
       emit('formPlayground.rendered');
     });
 
-    const updateOutputData = () => {
-      const submitData = formViewer._getSubmitData();
-      outputDataEditor.setValue(toString(submitData));
-    };
-
-    // pipe viewer changes to output data editor
-    formViewer.on('changed', updateOutputData);
-    formViewer.on('formFieldInstance.added', updateOutputData);
-    formViewer.on('formFieldInstance.removed', updateOutputData);
-
     inputDataEditor.on('changed', (event) => {
       try {
         setData(JSON.parse(event.value));
@@ -169,7 +188,7 @@ export function PlaygroundRoot(config) {
     return () => {
       inputDataEditor.destroy();
       outputDataEditor.destroy();
-      formViewer.destroy();
+      formViewerRef.current.destroy();
       formEditor.destroy();
     };
   }, [
@@ -243,22 +262,23 @@ export function PlaygroundRoot(config) {
     apiLinkTarget.api.load = load;
   }, [apiLinkTarget, schema, data, load]);
 
-  // single-page forms submit via their authored buttons
-  const paged = !!pagingState && formViewerRef.current.get('paging').isPaged();
-
   const handleDownload = useCallback(() => {
     download(JSON.stringify(schema, null, '  '), 'form.json', 'text/json');
   }, [schema]);
 
   const handlePreviewModeChange = useCallback((event) => {
-    const mode = (previewModeRef.current = event.currentTarget.value);
-
-    setPreviewMode(mode);
-
-    const { readOnly, disabled } = getPreviewModeProperties(mode);
+    const { readOnly, disabled } = getPreviewModeProperties((previewModeRef.current = event.currentTarget.value));
 
     formViewerRef.current.setProperty('readOnly', readOnly);
     formViewerRef.current.setProperty('disabled', disabled);
+  }, []);
+
+  const handleFormActionsChange = useCallback((event) => {
+    const render = event.currentTarget.value === 'rendered';
+
+    setRenderFormActions(render);
+
+    recreatePreviewRef.current(render);
   }, []);
 
   const hideEmbedModal = useCallback(() => {
@@ -301,35 +321,25 @@ export function PlaygroundRoot(config) {
               class="fjs-pgl-select"
               aria-label="Preview mode"
               title="Preview mode"
-              value={previewMode}
+              value={previewModeRef.current}
               onChange={handlePreviewModeChange}>
               <option value="editable">Editable</option>
               <option value="readOnly">Read-only</option>
               <option value="disabled">Disabled</option>
             </select>
           </Section.HeaderItem>
-          {paged && (
-            <Section.HeaderItem>
-              <label class="fjs-pgl-checkbox">
-                <input
-                  type="checkbox"
-                  checked={renderHostButtons}
-                  onChange={(event) => setRenderHostButtons(event.currentTarget.checked)}
-                />
-                Render host buttons
-              </label>
-            </Section.HeaderItem>
-          )}
-          <div class="fjs-pgl-preview-layout">
-            <div ref={viewerContainerRef} class="fjs-pgl-form-container fjs-pgl-preview"></div>
-            {renderHostButtons && paged && (
-              <PagingNavigation
-                form={formViewerRef.current}
-                state={pagingState}
-                disabled={previewMode === 'disabled'}
-              />
-            )}
-          </div>
+          <Section.HeaderItem>
+            <select
+              class="fjs-pgl-select"
+              aria-label="Form actions"
+              title="Form actions"
+              value={renderFormActions ? 'rendered' : 'notRendered'}
+              onChange={handleFormActionsChange}>
+              <option value="rendered">Actions</option>
+              <option value="notRendered">No actions</option>
+            </select>
+          </Section.HeaderItem>
+          <div ref={viewerContainerRef} class="fjs-pgl-form-container fjs-pgl-preview"></div>
         </Section>
         <Section name="Form Input">
           <div ref={inputDataContainerRef} class="fjs-pgl-text-container"></div>
@@ -339,34 +349,6 @@ export function PlaygroundRoot(config) {
         </Section>
       </div>
       <div class="fjs-pgl-properties-container" ref={propertiesPanelContainerRef} />
-    </div>
-  );
-}
-
-/**
- * Navigation of a multi-page form, rendered by the host via the `paging` API.
- */
-function PagingNavigation(props) {
-  const { form, state, disabled } = props;
-
-  const paging = form.get('paging');
-
-  return (
-    <div class="fjs-pgl-paging-navigation">
-      {!state.isFirst && (
-        <button type="button" class="fjs-pgl-button" disabled={disabled} onClick={() => paging.previous()}>
-          Back
-        </button>
-      )}
-      {state.isLast ? (
-        <button type="button" class="fjs-pgl-button" disabled={disabled} onClick={() => form.submit()}>
-          Submit
-        </button>
-      ) : (
-        <button type="button" class="fjs-pgl-button" disabled={disabled} onClick={() => paging.next()}>
-          Next
-        </button>
-      )}
     </div>
   );
 }
