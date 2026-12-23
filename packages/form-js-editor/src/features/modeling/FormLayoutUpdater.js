@@ -18,8 +18,8 @@ export class FormLayoutUpdater extends CommandInterceptor {
       this.updateRowIds(event),
     );
 
-    // we need that as the state got updates
-    // on the next tick (not in post execute)
+    // the state changes synchronously during command execution,
+    // so rows are up to date for subsequent (nested) commands
     eventBus.on('changed', (context) => {
       const { schema } = context;
       this.updateLayout(schema);
