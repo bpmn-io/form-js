@@ -295,7 +295,7 @@ export function PlaygroundRoot(config) {
               <option value="disabled">Disabled</option>
             </select>
           </Section.HeaderItem>
-          <div ref={viewerContainerRef} class="fjs-pgl-form-container"></div>
+          <div ref={viewerContainerRef} class="fjs-pgl-form-container fjs-pgl-preview"></div>
         </Section>
         <Section name="Form Input">
           <div ref={inputDataContainerRef} class="fjs-pgl-text-container"></div>

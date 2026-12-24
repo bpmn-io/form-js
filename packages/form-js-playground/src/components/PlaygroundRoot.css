@@ -193,6 +193,15 @@
   width: 100%;
 }
 
+/* mirror the editor canvas spacing (top band, bottom room, field inset) so form fields line up */
+.fjs-pgl-preview .fjs-container .fjs-form {
+  padding-block: 31px 56px;
+}
+
+.fjs-pgl-preview .fjs-container .fjs-form > .fjs-element {
+  margin-inline: 6px;
+}
+
 .fjs-pgl-text-container {
   height: 100%;
   width: 100%;
