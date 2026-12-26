@@ -125,7 +125,7 @@
     "preact": "^10.29.5",
     "prettier": "^3.8.3",
     "raw-loader": "^4.0.2",
-    "rollup": "^4.60.3",
+    "rollup": "^5.0.0",
     "rollup-plugin-copy": "^3.5.0",
     "sass": "^1.97.3",
     "sass-loader": "^16.0.7",
