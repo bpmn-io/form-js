@@ -122,18 +122,15 @@ Remove form from editor the document.
 - `form.destroy`
 - `diagram.clear`
 - `diagram.destroy`
-- `dragula.created`
-- `dragula.destroyed`
 - `editorActions.init :: { editorActions }`
 
 ### Drag events
 
-- `drag.start :: { element, source }`
-- `drag.end :: { element }`
-- `drag.drop :: { element, target, source, sibling }`
-- `drag.hover :: { element, container, source }`
-- `drag.out :: { element, container, source }`
-- `drag.cancel :: { element, container, source }`
+- `drag.start :: { context }`
+- `drag.move :: { context }`
+- `drag.end :: { context }`
+- `drag.cancel :: { context }`
+- `drag.cleanup :: { context }`
 
 ### Form field events
 

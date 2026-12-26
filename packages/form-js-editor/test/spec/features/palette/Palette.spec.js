@@ -4,11 +4,13 @@ import { render, fireEvent } from '@testing-library/preact/pure';
 
 import { FormFields } from '@bpmn-io/form-js-viewer';
 
-import { Palette, collectPaletteEntries, PALETTE_GROUPS } from '../../../../src/features/palette/components/Palette';
+import { Palette, PALETTE_GROUPS } from '../../../../src/features/palette/components/Palette';
+import { FormFieldEntries } from '../../../../src/core/FormFieldEntries';
 
 import { expectNoViolations, insertStyles } from '../../../TestHelper';
 
 import { MockEditorContext } from '../../../helper';
+import { SelectionMock } from '../../../helper/mocks';
 
 insertStyles();
 
@@ -51,7 +53,7 @@ describe('palette', function () {
     // given
     const result = createPalette({ container });
 
-    const paletteEntries = collectPaletteEntries(new FormFields());
+    const paletteEntries = getFormFieldEntries(new FormFields());
 
     // then
     expect(result.container.querySelectorAll('.fjs-palette-field')).to.have.length(paletteEntries.length);
@@ -104,6 +106,47 @@ describe('palette', function () {
 
       // then
       expectEntries(result.container, [{ type: 'textfield' }]);
+    });
+
+    it('should rank matches', function () {
+      // given
+      const result = createPalette({ container });
+
+      const search = result.container.querySelector('.fjs-palette-search');
+
+      // when
+      fireEvent.input(search, { target: { value: 'im' } });
+
+      // then
+      // label prefix match (<Image view>) before match inside a word (<Date time>)
+      expect(getEntryTypes(result.container)).to.eql(['image', 'datetime']);
+    });
+
+    it('should display matches (search terms)', function () {
+      // given
+      const result = createPalette({ container });
+
+      const search = result.container.querySelector('.fjs-palette-search');
+
+      // when
+      fireEvent.input(search, { target: { value: 'dropdown' } });
+
+      // then
+      expect(getEntryTypes(result.container)).to.eql(['select']);
+    });
+
+    it('should not group matches', function () {
+      // given
+      const result = createPalette({ container });
+
+      const search = result.container.querySelector('.fjs-palette-search');
+
+      // when
+      fireEvent.input(search, { target: { value: 'text' } });
+
+      // then
+      expect(result.container.querySelectorAll('.fjs-palette-group')).to.have.length(1);
+      expect(result.container.querySelector('.fjs-palette-group-title')).not.to.exist;
     });
 
     it('should report when nothing matches', function () {
@@ -180,7 +223,7 @@ describe('palette', function () {
       fireEvent.click(clear);
 
       // then
-      expectEntries(result.container, collectPaletteEntries(new FormFields()));
+      expectEntries(result.container, getFormFieldEntries(new FormFields()));
     });
 
     it('should render the English title by default', function () {
@@ -277,20 +320,87 @@ describe('palette', function () {
     });
   });
 
-  describe('keyboard support', function () {
-    it('should add entry on ENTER', async function () {
+  describe('dragging', function () {
+    it('should start dragging on pointer down', function () {
       // given
-      const spy = sinon.spy();
+      const startCreate = sinon.spy();
+
+      const result = createPalette({
+        container,
+        services: {
+          formFieldDragging: { startCreate },
+        },
+      });
+
+      const entry = result.container.querySelector('[data-field-type="textfield"]');
+
+      // when
+      fireEvent.pointerDown(entry);
+
+      // then
+      expect(startCreate).to.have.been.calledOnce;
+      expect(startCreate.args[0][1]).to.eql('textfield');
+    });
+
+    it('should prevent native drag', function () {
+      // given
+      const result = createPalette({ container });
+
+      const entry = result.container.querySelector('[data-field-type="textfield"]');
+
+      // when
+      const notCancelled = fireEvent.dragStart(entry);
+
+      // then
+      expect(notCancelled).to.be.false;
+    });
+  });
+
+  describe('click', function () {
+    it('should start placing on click', function () {
+      // given
+      const startPlace = sinon.spy();
+
+      const result = createPalette({
+        container,
+        services: {
+          formFieldDragging: { startPlace },
+        },
+      });
+
+      const entry = result.container.querySelector('[data-field-type="textfield"]');
+
+      // when
+      fireEvent.click(entry, { detail: 1 });
+
+      // then
+      expect(startPlace).to.have.been.calledOnce;
+      expect(startPlace.args[0][1]).to.eql('textfield');
+    });
+  });
+
+  describe('keyboard support', function () {
+    it('should add entry on keyboard activation', async function () {
+      // given
+      const formField = { type: 'textfield', id: 'Textfield_1' };
+
+      const spy = sinon.stub().returns(formField);
 
       const schema = {
         components: [],
       };
 
+      const selection = new SelectionMock();
+
+      const startPlace = sinon.spy();
+
       const result = createPalette({
         container,
         services: {
           modeling: { addFormField: spy },
-          formEditor: { _getState: () => ({ schema }) },
+          formFieldRegistry: { getForm: () => schema },
+          formFieldDragging: { startPlace },
+          selection,
         },
       });
 
@@ -298,10 +408,16 @@ describe('palette', function () {
 
       // when
       fireEvent.focus(entry);
-      fireEvent.keyDown(entry, { key: 'Enter', code: 'Enter' });
+
+      // activated via <Enter> or <Space>
+      fireEvent.click(entry, { detail: 0 });
 
       // then
-      expect(spy).to.have.been.calledOnceWith({ type: 'textfield' }, schema, 0);
+      expect(spy).to.have.been.calledOnceWith({ type: 'textfield' }, schema);
+      expect(startPlace).not.to.have.been.called;
+
+      // added form field is selected
+      expect(selection.get()).to.equal(formField);
     });
 
     it('should add entry to last position', async function () {
@@ -321,7 +437,7 @@ describe('palette', function () {
         container,
         services: {
           modeling: { addFormField: spy },
-          formEditor: { _getState: () => ({ schema }) },
+          formFieldRegistry: { getForm: () => schema },
         },
       });
 
@@ -329,10 +445,10 @@ describe('palette', function () {
 
       // when
       fireEvent.focus(entry);
-      fireEvent.keyDown(entry, { key: 'Enter', code: 'Enter' });
+      fireEvent.click(entry, { detail: 0 });
 
       // then
-      expect(spy).to.have.been.calledOnceWith({ type: 'textfield' }, schema, 1);
+      expect(spy).to.have.been.calledOnceWith({ type: 'textfield' }, schema);
     });
   });
 
@@ -381,7 +497,7 @@ describe('palette', function () {
       // given
       const result = createPalette({ container, services: { formFields } });
 
-      const paletteEntries = collectPaletteEntries(formFields);
+      const paletteEntries = getFormFieldEntries(formFields);
 
       // then
       expect(result.container.querySelectorAll('.fjs-palette-field')).to.have.length(paletteEntries.length);
@@ -438,6 +554,10 @@ describe('palette', function () {
 
 // helper ///////////////
 
+function getFormFieldEntries(formFields) {
+  return new FormFieldEntries(formFields, (template) => template).getAll();
+}
+
 function createPalette({ services, container, ...restOptions } = {}) {
   return render(
     <MockEditorContext options={restOptions} services={services}>
@@ -453,6 +573,10 @@ function expectEntries(container, fieldTypes) {
   fieldTypes.forEach(({ type }) => {
     expect(container.querySelector(`[data-field-type="${type}"]`)).to.exist;
   });
+}
+
+function getEntryTypes(container) {
+  return Array.from(container.querySelectorAll('[data-field-type]')).map((node) => node.dataset.fieldType);
 }
 
 function getEntryTitle(container, type) {

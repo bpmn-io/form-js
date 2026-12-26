@@ -248,7 +248,7 @@ describe('playground', function () {
     // when
     await act(() => {
       const { schema } = editor._getState();
-      modeling.addFormField(attrs, schema, 0);
+      modeling.addFormField(attrs, schema, { kind: 'row', index: 0 });
     });
 
     // then
@@ -286,7 +286,7 @@ describe('playground', function () {
     // when
     await act(() => {
       const { schema } = editor._getState();
-      modeling.addFormField(attrs, schema, 0);
+      modeling.addFormField(attrs, schema, { kind: 'row', index: 0 });
     });
 
     // then

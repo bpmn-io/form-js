@@ -14,12 +14,10 @@ describe('features/modeling - IdBehavior', function () {
 
   it('should unclaim ID on form field remove', inject(function (formFieldRegistry, modeling) {
     // given
-    const formField = formFieldRegistry.get('Textfield_1'),
-      parent = formFieldRegistry.get('Form_1'),
-      sourceIndex = parent.components.indexOf(formField);
+    const formField = formFieldRegistry.get('Textfield_1');
 
     // when
-    modeling.removeFormField(formField, parent, sourceIndex);
+    modeling.removeFormField(formField);
 
     // then
     expect(formFieldRegistry._ids.assigned(formField.id)).to.be.false;

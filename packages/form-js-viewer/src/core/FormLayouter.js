@@ -2,6 +2,8 @@ import { Ids } from 'ids';
 
 import { groupBy } from 'min-dash';
 
+import { isContainer } from '../util/structure';
+
 /**
  * @typedef { { id: String, components: Array<String> } } FormRow
  * @typedef { { formFieldId: String, rows: Array<FormRow> } } FormRows
@@ -69,6 +71,27 @@ export class FormLayouter {
   }
 
   /**
+   * Get the position of a form field within the rows of its parent.
+   *
+   * @param {any} formField
+   * @returns { { rowIndex: number, index: number } | null } nothing, if the form field is not laid out
+   */
+  getPosition(formField) {
+    const rows = this.getRows(formField._parent);
+
+    const rowIndex = rows.findIndex((row) => row.components.includes(formField.id));
+
+    if (rowIndex === -1) {
+      return null;
+    }
+
+    return {
+      rowIndex,
+      index: rows[rowIndex].components.indexOf(formField.id),
+    };
+  }
+
+  /**
    * @param {String} formFieldId
    * @returns { Array<FormRow> }
    */
@@ -93,9 +116,9 @@ export class FormLayouter {
    * @param {any} formField
    */
   calculateLayout(formField) {
-    const { type, components } = formField;
+    const { components } = formField;
 
-    if (!['default', 'group', 'dynamiclist'].includes(type) || !components) {
+    if (!isContainer(formField) || !components) {
       return;
     }
 

@@ -5,6 +5,7 @@ import translate from 'diagram-js/lib/i18n/translate/translate';
 import { collectTranslation, collectTranslations } from '@bpmn-io/form-js-i18n/tasks/TranslationCollector.js';
 
 import { EditorFormFields } from '../../../src/render/EditorFormFields';
+import { FormFieldEntries } from '../../../src/core/FormFieldEntries';
 
 const EDITOR_CONFIG = {
   propertiesPanel: {
@@ -21,7 +22,7 @@ export function createMockInjector(services = {}, options = {}) {
 function _createEditorMockModule(services, options) {
   return {
     formEditor: ['value', services.formEditor || new FormEditorMock(options)],
-    formLayoutValidator: ['value', services.formLayoutValidator || new FormLayoutValidatorMock(options)],
+    rules: ['value', services.rules || new RulesMock(options)],
     eventBus: ['value', services.eventBus || new EventBusMock(options)],
     propertiesPanel: ['value', services.propertiesPanel || new PropertiesPanelMock(options)],
     expressionLanguage: ['value', services.expressionLanguage || new ExpressionLanguageMock(options)],
@@ -30,11 +31,13 @@ function _createEditorMockModule(services, options) {
     templating: ['value', services.templating || new TemplatingMock(options)],
     formFieldRegistry: ['value', services.formFieldRegistry || new FormFieldRegistryMock(options)],
     pathRegistry: ['value', services.pathRegistry || new PathRegistryMock(options)],
+    formFieldDragging: ['value', services.formFieldDragging || new FormFieldDraggingMock(options)],
     debounce: ['value', services.debounce || ((fn) => fn)],
     config: ['value', services.config || EDITOR_CONFIG],
 
     // using actual implementations in testing
     formFields: services.formFields ? ['value', services.formFields] : ['type', EditorFormFields],
+    formFieldEntries: ['type', FormFieldEntries],
     translate: ['value', services.translate || (collectTranslations ? collectTranslation : translate)],
   };
 }
@@ -72,6 +75,10 @@ export class SelectionMock {
   get() {
     return this._selection;
   }
+
+  set(selection) {
+    this._selection = selection;
+  }
 }
 
 export class FormFieldRegistryMock {
@@ -89,6 +96,7 @@ export class FormFieldRegistryMock {
   getAll() {
     return [];
   }
+  getForm() {}
   forEach() {}
   clear() {}
 }
@@ -145,8 +153,22 @@ export class ExpressionLanguageMock {
   isExpression() {}
 }
 
-export class FormLayoutValidatorMock {
-  validateField() {}
+export class RulesMock {
+  allowed() {
+    return true;
+  }
+
+  check() {
+    return { allowed: true };
+  }
+}
+
+export class FormFieldDraggingMock {
+  startCreate() {}
+
+  startMove() {}
+
+  startPlace() {}
 }
 
 export class TemplatingMock {

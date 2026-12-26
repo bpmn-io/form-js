@@ -15,6 +15,7 @@ Separator.config = {
   keyed: false,
   name: 'Separator',
   group: 'presentation',
+  search: ['divider'],
   create: (options = {}) => ({
     ...options,
   }),

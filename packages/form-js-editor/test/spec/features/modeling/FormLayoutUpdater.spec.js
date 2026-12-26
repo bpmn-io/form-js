@@ -15,15 +15,13 @@ describe('features/modeling - FormLayoutUpdater', function () {
   it('should update rows', inject(function (formFieldRegistry, modeling) {
     // given
     const formField = formFieldRegistry.get('Textfield_1'),
-      otherFormField = formFieldRegistry.get('Text_1'),
-      parent = formFieldRegistry.get('Form_1'),
-      sourceIndex = parent.components.indexOf(formField);
+      otherFormField = formFieldRegistry.get('Text_1');
 
     // assume
     expect(formField.layout).to.not.exist;
 
     // when
-    modeling.removeFormField(otherFormField, parent, sourceIndex);
+    modeling.removeFormField(otherFormField);
 
     // then
     expect(formField.layout).to.exist;

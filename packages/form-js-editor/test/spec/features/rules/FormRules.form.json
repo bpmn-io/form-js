@@ -96,6 +96,55 @@
       "layout": {
         "row": "Row_4"
       }
+    },
+    {
+      "id": "Group_1",
+      "type": "group",
+      "label": "Group",
+      "path": "nested",
+      "layout": {
+        "row": "Row_5"
+      },
+      "components": [
+        {
+          "id": "Textfield_3",
+          "key": "invoiceNumber",
+          "label": "Nested Invoice Number",
+          "type": "textfield",
+          "layout": {
+            "row": "Row_6"
+          }
+        },
+        {
+          "id": "Textfield_4",
+          "key": "foo",
+          "label": "Foo",
+          "type": "textfield",
+          "layout": {
+            "row": "Row_7"
+          }
+        }
+      ]
+    },
+    {
+      "id": "Group_2",
+      "type": "group",
+      "label": "Other Group",
+      "path": "other",
+      "layout": {
+        "row": "Row_8"
+      },
+      "components": [
+        {
+          "id": "Textfield_5",
+          "key": "foo",
+          "label": "Other Foo",
+          "type": "textfield",
+          "layout": {
+            "row": "Row_9"
+          }
+        }
+      ]
     }
   ],
   "type": "default"

@@ -806,6 +806,295 @@ describe('FormEditor', function () {
         // then
         expectSelected('Text_1');
       });
+
+      it('should NOT scroll partly visible element on select', async function () {
+        // given
+        await bootstrapFormEditor({
+          container,
+          schema: {
+            components: [
+              ...[1, 2, 3, 4].map((index) => ({
+                id: `Text_${index}`,
+                text: `Text ${index}`,
+                type: 'text',
+              })),
+              {
+                id: 'Group_1',
+                type: 'group',
+                label: 'Group',
+                components: [1, 2, 3, 4].map((index) => ({
+                  id: `Textfield_${index}`,
+                  key: `textfield${index}`,
+                  label: `Textfield ${index}`,
+                  type: 'textfield',
+                })),
+              },
+            ],
+            id: 'Form_1',
+            type: 'default',
+          },
+        });
+
+        const scrollContainer = container.querySelector('.fjs-form-container');
+        const groupElement = container.querySelector('.fjs-element[data-id="Group_1"]');
+
+        scrollContainer.style.height = '200px';
+
+        // only the top of the group is visible
+        scrollContainer.scrollTop +=
+          groupElement.getBoundingClientRect().top - scrollContainer.getBoundingClientRect().bottom + 40;
+
+        const scrollTop = scrollContainer.scrollTop;
+
+        // assume
+        expect(groupElement.offsetHeight).to.be.above(scrollContainer.clientHeight);
+        expect(scrollContainer.getBoundingClientRect().bottom - groupElement.getBoundingClientRect().top).to.be.closeTo(
+          40,
+          1,
+        );
+
+        // when
+        await act(() => fireEvent.pointerDown(groupElement, { button: 0 }));
+
+        // then
+        await expectSelected('Group_1');
+
+        expect(scrollContainer.scrollTop).to.eql(scrollTop);
+      });
+
+      it('should reveal element added via palette', async function () {
+        // given
+        await bootstrapFormEditor({
+          container,
+          schema: {
+            components: [1, 2, 3, 4, 5, 6].map((index) => ({
+              id: `Textfield_${index}`,
+              key: `textfield${index}`,
+              label: `Textfield ${index}`,
+              type: 'textfield',
+            })),
+            id: 'Form_1',
+            type: 'default',
+          },
+        });
+
+        const formFieldRegistry = formEditor.get('formFieldRegistry');
+
+        const scrollContainer = container.querySelector('.fjs-form-container');
+
+        scrollContainer.style.height = '200px';
+
+        const paletteEntry = container.querySelector('.fjs-palette-field[data-field-type="textfield"]');
+
+        // when
+        await act(() => fireEvent.click(paletteEntry, { detail: 0 }));
+
+        // then
+        const formField = formEditor.get('selection').get();
+
+        expect(formField).to.exist;
+        expect(formFieldRegistry.getForm().components).to.include(formField);
+
+        await expectSelected(formField.id);
+
+        const elementBounds = container
+          .querySelector(`.fjs-element[data-id="${formField.id}"]`)
+          .getBoundingClientRect();
+        const scrollContainerBounds = scrollContainer.getBoundingClientRect();
+
+        expect(scrollContainer.scrollTop).to.be.above(0);
+        expect(elementBounds.top).to.be.at.least(scrollContainerBounds.top);
+        expect(elementBounds.bottom).to.be.at.most(scrollContainerBounds.bottom);
+      });
+
+      it('should reveal element added via palette after pointer select of selected form', async function () {
+        // given
+        await bootstrapFormEditor({
+          container,
+          schema: {
+            components: [1, 2, 3, 4, 5, 6].map((index) => ({
+              id: `Textfield_${index}`,
+              key: `textfield${index}`,
+              label: `Textfield ${index}`,
+              type: 'textfield',
+            })),
+            id: 'Form_1',
+            type: 'default',
+          },
+        });
+
+        const formFieldRegistry = formEditor.get('formFieldRegistry');
+
+        const scrollContainer = container.querySelector('.fjs-form-container');
+
+        scrollContainer.style.height = '200px';
+
+        const root = getFieldNode('Form_1');
+
+        // assume
+        expect(formEditor.get('selection').get()).not.to.exist;
+
+        await act(() => fireEvent.pointerDown(root, { button: 0 }));
+
+        const paletteEntry = container.querySelector('.fjs-palette-field[data-field-type="textfield"]');
+
+        // when
+        await act(() => fireEvent.click(paletteEntry, { detail: 0 }));
+
+        // then
+        const formField = formEditor.get('selection').get();
+
+        expect(formField).to.exist;
+        expect(formFieldRegistry.getForm().components).to.include(formField);
+
+        await expectSelected(formField.id);
+
+        expect(scrollContainer.scrollTop).to.be.above(0);
+      });
+
+      it('should NOT scroll partly visible element on pointer select', async function () {
+        // given
+        await bootstrapFormEditor({
+          container,
+          schema: {
+            components: [1, 2, 3, 4, 5, 6].map((index) => ({
+              id: `Textfield_${index}`,
+              key: `textfield${index}`,
+              label: `Textfield ${index}`,
+              type: 'textfield',
+            })),
+            id: 'Form_1',
+            type: 'default',
+          },
+        });
+
+        const scrollContainer = container.querySelector('.fjs-form-container');
+        const element = container.querySelector('.fjs-element[data-id="Textfield_4"]');
+
+        scrollContainer.style.height = '200px';
+
+        // only the top of the form field is visible
+        scrollContainer.scrollTop +=
+          element.getBoundingClientRect().top - scrollContainer.getBoundingClientRect().bottom + 20;
+
+        const scrollTop = scrollContainer.scrollTop;
+
+        // assume
+        expect(element.offsetHeight).to.be.below(scrollContainer.clientHeight);
+        expect(scrollContainer.getBoundingClientRect().bottom - element.getBoundingClientRect().top).to.be.closeTo(
+          20,
+          1,
+        );
+
+        // when
+        await act(() => fireEvent.pointerDown(element, { button: 0 }));
+
+        // then
+        await expectSelected('Textfield_4');
+
+        expect(scrollContainer.scrollTop).to.eql(scrollTop);
+      });
+
+      it('should NOT scroll element added via drop', async function () {
+        // given
+        await bootstrapFormEditor({
+          container,
+          schema: {
+            components: [1, 2, 3, 4].map((index) => ({
+              id: `Textfield_${index}`,
+              key: `textfield${index}`,
+              label: `Textfield ${index}`,
+              type: 'textfield',
+            })),
+            id: 'Form_1',
+            type: 'default',
+          },
+        });
+
+        const scrollContainer = container.querySelector('.fjs-form-container');
+
+        const target = getFieldNode('Textfield_2');
+
+        // the drop target is visible, below it is not
+        scrollContainer.style.height = `${target.getBoundingClientRect().bottom - scrollContainer.getBoundingClientRect().top + 10}px`;
+
+        const position = below(target);
+
+        // when
+        drag(container.querySelector('.fjs-palette-field[data-field-type="textfield"]'), position);
+
+        // then
+        const formField = formEditor.get('selection').get();
+
+        await expectSelected(formField.id);
+
+        expect(formField.id).not.to.match(/^Textfield_/);
+
+        // not revealed
+        expect(scrollContainer.scrollTop).to.eql(0);
+        expect(getFieldNode(formField.id).getBoundingClientRect().bottom).to.be.above(
+          scrollContainer.getBoundingClientRect().bottom,
+        );
+      });
+
+      it('should NOT scroll element moved via drop into another container', async function () {
+        // given
+        await bootstrapFormEditor({
+          container,
+          schema: {
+            components: [
+              {
+                id: 'Textfield_1',
+                key: 'textfield1',
+                label: 'Textfield 1',
+                type: 'textfield',
+                layout: { row: 'Row_1' },
+              },
+              {
+                id: 'Textfield_2',
+                key: 'textfield2',
+                label: 'Textfield 2',
+                type: 'textfield',
+                layout: { row: 'Row_1' },
+              },
+              {
+                id: 'Group_1',
+                label: 'Group 1',
+                type: 'group',
+                layout: { row: 'Row_2' },
+                components: [{ id: 'Textfield_3', key: 'textfield3', label: 'Textfield 3', type: 'textfield' }],
+              },
+            ],
+            id: 'Form_1',
+            type: 'default',
+          },
+        });
+
+        const formFieldRegistry = formEditor.get('formFieldRegistry');
+
+        const scrollContainer = container.querySelector('.fjs-form-container');
+
+        const target = getFieldNode('Textfield_3');
+
+        // the drop target is visible, below it is not
+        scrollContainer.style.height = `${target.getBoundingClientRect().bottom - scrollContainer.getBoundingClientRect().top + 10}px`;
+
+        const position = below(target);
+
+        // when
+        drag(getFieldNode('Textfield_1'), position);
+
+        // then
+        await expectSelected('Textfield_1');
+
+        expect(formFieldRegistry.get('Textfield_1')._parent).to.equal('Group_1');
+
+        // not revealed
+        expect(scrollContainer.scrollTop).to.eql(0);
+        expect(getFieldNode('Textfield_1').getBoundingClientRect().bottom).to.be.above(
+          scrollContainer.getBoundingClientRect().bottom,
+        );
+      });
     });
 
     describe('focus / blur events', function () {
@@ -890,801 +1179,1207 @@ describe('FormEditor', function () {
   });
 
   describe('drag & drop', function () {
-    it('should enable drag and drop on mount', async function () {
+    it('should move form field below another', async function () {
       // given
-      const dragulaCreatedSpy = spy(),
-        dragulaDestroyedSpy = spy();
+      await bootstrapFormEditor({ schema: schemaRows, container });
 
-      await bootstrapFormEditor({
-        schema,
-        container,
-        bootstrapExecute: (editor) => {
-          editor.on('dragula.created', dragulaCreatedSpy);
-          editor.on('dragula.destroyed', dragulaDestroyedSpy);
-        },
-      });
-
-      // then
-      expect(dragulaCreatedSpy).to.have.been.calledOnce;
-      expect(dragulaDestroyedSpy).not.to.have.been.called;
-    });
-
-    it('should enable drag and drop on attach', async function () {
-      // given
-      const dragulaCreatedSpy = spy(),
-        dragulaDestroyedSpy = spy();
-
-      await bootstrapFormEditor({
-        schema,
-        container,
-        bootstrapExecute: (editor) => {
-          editor.on('dragula.created', dragulaCreatedSpy);
-          editor.on('dragula.destroyed', dragulaDestroyedSpy);
-        },
-      });
-
-      expect(dragulaCreatedSpy).to.have.been.calledOnce;
-      expect(dragulaDestroyedSpy).not.to.have.been.called;
+      const formFieldRegistry = formEditor.get('formFieldRegistry');
 
       // when
-      act(() => formEditor.attachTo(container));
+      drag(getFieldNode('Radio_1'), below(getFieldNode('Checkbox_1')));
 
       // then
-      // todo (@skaiir): investigate why this is called twice
-      // expect(dragulaDestroyedSpy).to.have.been.calledOnce;
-      expect(dragulaDestroyedSpy).to.have.been.calledTwice;
-      expect(dragulaCreatedSpy).to.have.been.calledTwice;
+      expect(getComponentIds(formEditor)).to.eql([
+        'Textfield_1',
+        'Number_1',
+        'Checkbox_1',
+        'Radio_1',
+        'Textfield_2',
+        'Textarea_1',
+        'Datetime_1',
+      ]);
+
+      expect(formEditor.get('selection').get()).to.equal(formFieldRegistry.get('Radio_1'));
     });
 
-    it('should disable drag and drop on detach', async function () {
+    it('should move form field in a single step', async function () {
       // given
-      const dragulaCreatedSpy = spy(),
-        dragulaDestroyedSpy = spy();
+      await bootstrapFormEditor({ schema: schemaRows, container });
 
-      await bootstrapFormEditor({
-        schema,
-        container,
-        bootstrapExecute: (editor) => {
-          editor.on('dragula.created', dragulaCreatedSpy);
-          editor.on('dragula.destroyed', dragulaDestroyedSpy);
-        },
-      });
+      const initialIds = getComponentIds(formEditor);
 
-      await waitFor(() => expect(dragulaCreatedSpy).to.have.been.calledOnce);
+      drag(getFieldNode('Radio_1'), below(getFieldNode('Checkbox_1')));
 
       // when
-      formEditor.detach();
+      formEditor.get('commandStack').undo();
 
       // then
-      expect(dragulaCreatedSpy).to.have.been.calledOnce;
-      expect(dragulaDestroyedSpy).to.have.been.calledOnce;
+      expect(getComponentIds(formEditor)).to.eql(initialIds);
     });
 
-    it('should create and select new form field', async function () {
+    it('should move form field into the free space of a row', async function () {
       // given
-      let dragulaCreated = false;
+      await bootstrapFormEditor({ schema: schemaRows, container });
 
-      await bootstrapFormEditor({
-        schema,
-        container,
-        bootstrapExecute: (editor) => {
-          editor.on('dragula.created', () => {
-            dragulaCreated = true;
-          });
-        },
+      const formFieldRegistry = formEditor.get('formFieldRegistry');
+
+      const rowNode = getRowParent(getFieldNode('Radio_1'));
+      const bounds = rowNode.getBoundingClientRect();
+
+      // when
+      drag(getFieldNode('Datetime_1'), { clientX: bounds.right - 20, clientY: bounds.top + bounds.height / 2 });
+
+      // then
+      const radio = formFieldRegistry.get('Radio_1');
+      const datetime = formFieldRegistry.get('Datetime_1');
+
+      expect(datetime.layout.row).to.exist;
+      expect(datetime.layout.row).to.equal(radio.layout.row);
+    });
+
+    it('should move form field beside a full width form field', async function () {
+      // given
+      await bootstrapFormEditor({ schema: schemaRows, container });
+
+      const formFieldRegistry = formEditor.get('formFieldRegistry');
+
+      const bounds = getFieldNode('Datetime_1').getBoundingClientRect();
+
+      // right quarter, well away from the edge
+      const offset = bounds.width * 0.15;
+
+      // when
+      drag(getFieldNode('Radio_1'), { clientX: bounds.right - offset, clientY: bounds.top + bounds.height / 2 });
+
+      // then
+      const datetime = formFieldRegistry.get('Datetime_1');
+      const radio = formFieldRegistry.get('Radio_1');
+
+      expect(radio.layout.row).to.equal(datetime.layout.row);
+      expect(getComponentIds(formEditor).indexOf('Radio_1')).to.equal(
+        getComponentIds(formEditor).indexOf('Datetime_1') + 1,
+      );
+    });
+
+    it('should move form field after a full width form field, near its bottom border', async function () {
+      // given
+      await bootstrapFormEditor({ schema: schemaRows, container });
+
+      const formFieldRegistry = formEditor.get('formFieldRegistry');
+
+      const bounds = getFieldNode('Datetime_1').getBoundingClientRect();
+
+      // right quarter, close to the bottom border
+      const position = {
+        clientX: bounds.right - bounds.width * 0.15,
+        clientY: bounds.bottom - bounds.height * 0.1,
+      };
+
+      // when
+      drag(getFieldNode('Textfield_1'), position);
+
+      // then
+      const datetime = formFieldRegistry.get('Datetime_1');
+      const textfield = formFieldRegistry.get('Textfield_1');
+
+      expect(textfield.layout.row).not.to.equal(datetime.layout.row);
+      expect(getComponentIds(formEditor).slice(-3)).to.eql(['Datetime_1', 'Textfield_1', 'Radio_1']);
+    });
+
+    it('should move form field after a full width form field', async function () {
+      // given
+      await bootstrapFormEditor({ schema: schemaRows, container });
+
+      const formFieldRegistry = formEditor.get('formFieldRegistry');
+
+      const bounds = getFieldNode('Checkbox_1').getBoundingClientRect();
+
+      // when
+      drag(getFieldNode('Radio_1'), {
+        clientX: bounds.left + bounds.width / 2,
+        clientY: bounds.top + bounds.height * 0.75,
       });
 
-      expect(dragulaCreated).to.be.true;
+      // then
+      const checkbox = formFieldRegistry.get('Checkbox_1');
+      const radio = formFieldRegistry.get('Radio_1');
+
+      expect(radio.layout.row).not.to.equal(checkbox.layout.row);
+      expect(getComponentIds(formEditor)).to.eql([
+        'Textfield_1',
+        'Number_1',
+        'Checkbox_1',
+        'Radio_1',
+        'Textfield_2',
+        'Textarea_1',
+        'Datetime_1',
+      ]);
+    });
+
+    it('should move form field into a new row, below the last row', async function () {
+      // given
+      container.style.height = '2000px';
+
+      await bootstrapFormEditor({ schema: schemaRows, container });
+
+      const formFieldRegistry = formEditor.get('formFieldRegistry');
+
+      const rowNodes = [...container.querySelectorAll('.fjs-layout-row')].filter(
+        (rowNode) => !rowNode.parentElement.closest('.fjs-layout-row'),
+      );
+      const lastRowNode = rowNodes[rowNodes.length - 1];
+
+      const rowBounds = lastRowNode.getBoundingClientRect();
+      const fieldBounds = lastRowNode.querySelector('.fjs-element').getBoundingClientRect();
+
+      // empty canvas below the last row, within the viewport
+      const position = {
+        clientX: rowBounds.left + rowBounds.width * 0.75,
+        clientY: (rowBounds.bottom + window.innerHeight) / 2,
+      };
 
       // assume
-      const formFieldRegistry = formEditor.get('formFieldRegistry');
-
-      expect(formFieldRegistry.getAll()).to.have.length(countComponents(schema));
-
-      // when
-      startDragging(container);
-      moveDragging(container);
-      endDragging(container);
-
-      // then
-      expect(formFieldRegistry.getAll()).to.have.length(countComponents(schema) + 1);
-
-      const selection = formEditor.get('selection');
-
-      expect(selection.get()).to.include({ type: 'textfield' });
-    });
-
-    it('should cancel creating new form field on ESC', async function () {
-      // given
-      await bootstrapFormEditor({
-        schema,
-        container,
-      });
-
-      const formFieldRegistry = formEditor.get('formFieldRegistry');
-
-      startDragging(container);
-      moveDragging(container);
+      // rows are not stretched to fill the canvas
+      expect(rowBounds.height).to.be.below(fieldBounds.height + 50);
+      expect(position.clientY).to.be.above(rowBounds.bottom + 50);
 
       // when
-      fireEvent.keyUp(document, { key: 'Escape' });
-
-      endDragging(container);
-
-      // then
-      expect(formFieldRegistry.getAll()).to.have.length(countComponents(schema));
-    });
-
-    it('should cancel moving form field on ESC', async function () {
-      // given
-      await bootstrapFormEditor({
-        schema: schemaRows,
-        container,
-      });
-
-      const formFieldRegistry = formEditor.get('formFieldRegistry');
-
-      const formField = container.querySelector('[data-id="Textfield_1"]').parentNode;
-
-      const row = container.querySelector('[data-row-id=Row_4]');
-      const bounds = row.getBoundingClientRect();
-
-      startDragging(container, formField);
-      moveDragging(container, {
-        clientX: bounds.x + 10,
-        clientY: bounds.y + 10,
-      });
-
-      // when
-      fireEvent.keyUp(document, { key: 'Escape' });
-
-      endDragging(container);
-
-      // then
-      expectLayout(formFieldRegistry.get('Textfield_1'), {
-        columns: 8,
-        row: 'Row_1',
-      });
-    });
-
-    it('should not size field preview inline', async function () {
-      // given
-      let dragulaCreated = false;
-
-      await bootstrapFormEditor({
-        schema,
-        container,
-        bootstrapExecute: (editor) => {
-          editor.on('dragula.created', () => {
-            dragulaCreated = true;
-          });
-        },
-      });
-
-      expect(dragulaCreated).to.be.true;
-
-      // when
-      startDragging(container);
-      moveDragging(container);
-
-      // then
-      const mirror = container.querySelector('.gu-mirror');
-
-      expect(mirror.style.width).to.equal('');
-      expect(mirror.style.height).to.equal('');
-
-      endDragging(container);
-    });
-
-    it('should not size row preview height inline', async function () {
-      // given
-      let dragulaCreated = false;
-
-      await bootstrapFormEditor({
-        schema: schemaRows,
-        container,
-        bootstrapExecute: (editor) => {
-          editor.on('dragula.created', () => {
-            dragulaCreated = true;
-          });
-        },
-      });
-
-      expect(dragulaCreated).to.be.true;
-
-      const row = container.querySelector('.fjs-drag-row-move');
-
-      // when
-      startDragging(container, row);
-      moveDragging(container);
-
-      // then
-      const mirror = container.querySelector('.gu-mirror');
-
-      expect(mirror.style.width).not.to.equal('');
-      expect(mirror.style.height).to.equal('');
-
-      endDragging(container);
-    });
-
-    it('should move form field', async function () {
-      // given
-      let dragulaCreated = false;
-
-      await bootstrapFormEditor({
-        schema: schemaRows,
-        container,
-        bootstrapExecute: (editor) => {
-          editor.on('dragula.created', () => {
-            dragulaCreated = true;
-          });
-        },
-      });
-
-      const formFieldRegistry = formEditor.get('formFieldRegistry');
-
-      expect(dragulaCreated).to.be.true;
-
-      // assume
-      expectLayout(formFieldRegistry.get('Textfield_1'), {
-        columns: 8,
-        row: 'Row_1',
-      });
-
-      const formField = container.querySelector('[data-id="Textfield_1"]').parentNode;
-
-      const row = container.querySelector('[data-row-id=Row_4]');
-      const bounds = row.getBoundingClientRect();
-
-      // when
-      startDragging(container, formField);
-      moveDragging(container, {
-        clientX: bounds.x + 10,
-        clientY: bounds.y + 10,
-      });
-
-      endDragging(container);
-
-      // then
-      expectLayout(formFieldRegistry.get('Textfield_1'), {
-        columns: 8,
-        row: 'Row_4',
-      });
-    });
-
-    it('should keep both fields when reordering within a row', async function () {
-      // given
-      let dragulaCreated = false;
-
-      await bootstrapFormEditor({
-        schema: schemaRows,
-        container,
-        bootstrapExecute: (editor) => {
-          editor.on('dragula.created', () => {
-            dragulaCreated = true;
-          });
-        },
-      });
-
-      expect(dragulaCreated).to.be.true;
-
-      const draggedField = container.querySelector('[data-id="Number_1"]').parentNode;
-
-      const leftField = container.querySelector('[data-id="Textfield_1"]');
-      const bounds = leftField.getBoundingClientRect();
-
-      // when
-      startDragging(container, draggedField);
-      moveDragging(container, {
-        clientX: bounds.x + 1,
-        clientY: bounds.y + bounds.height / 2,
-      });
-
-      endDragging(container);
-
-      // then
-      expect(container.querySelector('[data-id="Textfield_1"]')).to.exist;
-      expect(container.querySelector('[data-id="Number_1"]')).to.exist;
-    });
-
-    it('should not move form field if it cannot be found in the registry', async function () {
-      // given
-      let dragulaCreated = false;
-
-      await bootstrapFormEditor({
-        schema: schemaRows,
-        container,
-        bootstrapExecute: (editor) => {
-          editor.on('dragula.created', () => {
-            dragulaCreated = true;
-          });
-        },
-      });
-
-      const formFieldRegistry = formEditor.get('formFieldRegistry');
-
-      expect(dragulaCreated).to.be.true;
-
-      const formField = formFieldRegistry.get('Textfield_1');
-
-      // assume
-      expectLayout(formField, {
-        columns: 8,
-        row: 'Row_1',
-      });
-
-      const formFieldVisualComponnet = container.querySelector('[data-id="Textfield_1"]').parentNode;
-
-      const row = container.querySelector('[data-row-id=Row_4]');
-      const bounds = row.getBoundingClientRect();
-
-      formFieldRegistry._formFields['Textfield_1'] = undefined;
-
-      // when
-      startDragging(container, formFieldVisualComponnet);
-      moveDragging(container, {
-        clientX: bounds.x + 10,
-        clientY: bounds.y + 10,
-      });
-
-      endDragging(container);
-
-      // then
-      expectLayout(formField, {
-        columns: 8,
-        row: 'Row_1',
-      });
-
-      expect(formFieldRegistry.get('Textfield_1')).to.be.undefined;
-    });
-
-    it('should move form field into group', async function () {
-      // given
-      let dragulaCreated = false;
-
-      await bootstrapFormEditor({
-        schema: schemaGroup,
-        container,
-        bootstrapExecute: (editor) => {
-          editor.on('dragula.created', () => {
-            dragulaCreated = true;
-          });
-        },
-      });
-
-      const formFieldRegistry = formEditor.get('formFieldRegistry');
-
-      expect(dragulaCreated).to.be.true;
-
-      // assume
-      expectLayout(formFieldRegistry.get('Textfield_1'), {
-        columns: 16,
-        row: 'Row_1',
-      });
-
-      const formField = container.querySelector('[data-id=Textfield_1]').parentNode;
-
-      const row = container.querySelector('[data-row-id=Row_3]');
-      const bounds = row.getBoundingClientRect();
-
-      // when
-      startDragging(container, formField);
-      moveDragging(container, {
-        clientX: bounds.x + 10,
-        clientY: bounds.y + bounds.height,
-      });
-
-      endDragging(container);
+      drag(getFieldNode('Textfield_1'), position);
 
       // then
       const textfield = formFieldRegistry.get('Textfield_1');
 
-      expect(textfield.layout.row).to.not.be.null;
-      expect(textfield.layout.columns).to.eql(16);
+      const rowIds = formEditor
+        .getSchema()
+        .components.filter((component) => component.id !== 'Textfield_1')
+        .map((component) => component.layout.row);
+
+      expect(rowIds).not.to.include(textfield.layout.row);
+      expect(getComponentIds(formEditor).slice(-1)).to.eql(['Textfield_1']);
     });
 
-    it('should NOT move form field - invalid', async function () {
+    it('should move form field into group', async function () {
       // given
-      let dragulaCreated = false;
-
-      await bootstrapFormEditor({
-        schema: schemaRows,
-        container,
-        bootstrapExecute: (editor) => {
-          editor.on('dragula.created', () => {
-            dragulaCreated = true;
-          });
-        },
-      });
+      await bootstrapFormEditor({ schema: schemaGroup, container });
 
       const formFieldRegistry = formEditor.get('formFieldRegistry');
 
-      expect(dragulaCreated).to.be.true;
-
-      // assume
-      expectLayout(formFieldRegistry.get('Textfield_1'), {
-        columns: 8,
-        row: 'Row_1',
-      });
-
-      const formField = container.querySelector('[data-id="Textfield_1"]').parentNode;
-
-      const row = container.querySelector('[data-row-id=Row_2]');
-      const bounds = row.getBoundingClientRect();
-
       // when
-      startDragging(container, formField);
-      moveDragging(container, {
-        clientX: bounds.x + 10,
-        clientY: bounds.y + 10,
-      });
-      endDragging(container);
+      drag(getFieldNode('Textfield_1'), below(getFieldNode('Textfield_2')));
 
       // then
-      expectLayout(formFieldRegistry.get('Textfield_1'), {
-        columns: 8,
-        row: 'Row_1',
-      });
+      expect(formFieldRegistry.get('Textfield_1')._parent).to.equal('Group_1');
     });
 
-    it('should move row', async function () {
+    it('should NOT drop on a full row', async function () {
       // given
-      let dragulaCreated = false;
+      await bootstrapFormEditor({ schema: schemaRows, container });
 
-      await bootstrapFormEditor({
-        schema: schemaRows,
-        container,
-        bootstrapExecute: (editor) => {
-          editor.on('dragula.created', () => {
-            dragulaCreated = true;
-          });
-        },
-      });
+      const initialIds = getComponentIds(formEditor);
 
-      expect(dragulaCreated).to.be.true;
+      const formFieldRegistry = formEditor.get('formFieldRegistry');
 
-      // assume
-      expect(getRowOrder(container)).to.eql(['Row_1', 'Row_2', 'Row_3', 'Row_4', 'Row_5']);
+      const numberNode = getFieldNode('Number_1');
+      const bounds = numberNode.getBoundingClientRect();
 
-      const row = container.querySelector('[data-row-id="Row_1"]');
-      const rowDragger = row.parentNode.querySelector('.fjs-row-dragger');
-
-      const otherRow = container.querySelector('[data-row-id="Row_2"]');
-      const bounds = otherRow.getBoundingClientRect();
+      const dragging = formEditor.get('dragging');
 
       // when
-      startDragging(container, rowDragger);
-      moveDragging(container, {
-        clientX: bounds.x,
-        clientY: bounds.y,
-      });
-
-      endDragging(container);
+      startDrag(getFieldNode('Datetime_1'));
+      moveDrag({ clientX: bounds.right - 2, clientY: bounds.top + bounds.height / 2 });
 
       // then
-      expect(getRowOrder(container)).to.eql(['Row_2', 'Row_1', 'Row_3', 'Row_4', 'Row_5']);
+      expect(dragging.getContext().data.result).to.include({ allowed: false });
+      expect(container.querySelector('.fjs-editor-drag-hint').textContent).not.to.be.empty;
+      expect(container.querySelector('.fjs-editor-drop-line-error')).to.exist;
+
+      // when
+      endDrag();
+
+      // then
+      expect(getComponentIds(formEditor)).to.eql(initialIds);
+      expect(formFieldRegistry.get('Datetime_1').layout.row).to.equal('Row_4');
     });
 
-    describe('emit', function () {
-      it('should emit <drag.start>', async function () {
+    describe('selection', function () {
+      function isOutlined(id) {
+        const node = getFieldNode(id);
+        const tag = node.querySelector(':scope > .fjs-editor-tag');
+
+        return (
+          getComputedStyle(node, '::before').boxShadow !== 'none' && !!tag && getComputedStyle(tag).display !== 'none'
+        );
+      }
+
+      async function select(id) {
+        formEditor.get('selection').set(formEditor.get('formFieldRegistry').get(id));
+
+        await expectSelected(id);
+      }
+
+      it('should hide while dragging', async function () {
         // given
-        let dragulaCreated = false;
-        const draggerSpy = spy();
+        await bootstrapFormEditor({ schema: schemaRows, container });
 
-        await bootstrapFormEditor({
-          schema,
-          container,
-          bootstrapExecute: (editor) => {
-            editor.on('dragula.created', () => {
-              dragulaCreated = true;
-            });
-            editor.on('drag.start', draggerSpy);
-          },
-        });
+        const dragging = formEditor.get('dragging');
 
-        expect(dragulaCreated).to.be.true;
+        await select('Textfield_1');
+
+        // assume
+        expect(isOutlined('Textfield_1')).to.be.true;
 
         // when
-        startDragging(container);
-        moveDragging(container);
+        startDrag(container.querySelector('.fjs-palette-field[data-field-type="textfield"]'));
 
         // then
-        expect(draggerSpy).to.have.been.called;
+        expect(dragging.getContext().data.target).not.to.exist;
+        expect(isOutlined('Textfield_1')).to.be.false;
 
-        const context = draggerSpy.args[0][1];
-        expect(context.element).to.exist;
-        expect(context.source).to.exist;
+        // when
+        const position = below(getFieldNode('Datetime_1'));
+
+        moveDrag(position);
+
+        // then
+        expect(dragging.getContext().data.target).to.exist;
+        expect(isOutlined('Textfield_1')).to.be.false;
+
+        // when
+        endDrag(position);
+
+        // then
+        const selected = formEditor.get('selection').get();
+
+        expect(selected).to.include({ type: 'textfield' });
+        expect(selected.id).not.to.equal('Textfield_1');
+
+        await expectSelected(selected.id);
+
+        expect(isOutlined(selected.id)).to.be.true;
       });
 
-      it('should emit <drag.end>', async function () {
+      it('should show again on cancel', async function () {
         // given
-        let dragulaCreated = false;
-        const draggerSpy = spy();
+        await bootstrapFormEditor({ schema: schemaRows, container });
 
-        await bootstrapFormEditor({
-          schema,
-          container,
-          bootstrapExecute: (editor) => {
-            editor.on('dragula.created', () => {
-              dragulaCreated = true;
-            });
-            editor.on('drag.end', draggerSpy);
-          },
-        });
+        await select('Textfield_1');
 
-        expect(dragulaCreated).to.be.true;
+        startDrag(container.querySelector('.fjs-palette-field[data-field-type="textfield"]'));
+        moveDrag(below(getFieldNode('Datetime_1')));
+
+        // assume
+        expect(isOutlined('Textfield_1')).to.be.false;
 
         // when
-        startDragging(container);
-        moveDragging(container);
-        endDragging(container);
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+
+        endDrag();
 
         // then
-        expect(draggerSpy).to.have.been.called;
+        expect(formEditor.get('selection').get().id).to.equal('Textfield_1');
+        expect(isOutlined('Textfield_1')).to.be.true;
+      });
+    });
 
-        const context = draggerSpy.args[0][1];
-        expect(context.element).to.exist;
+    it('should create form field from palette', async function () {
+      // given
+      await bootstrapFormEditor({ schema: schemaRows, container });
+
+      const formFieldRegistry = formEditor.get('formFieldRegistry');
+
+      const paletteEntry = container.querySelector('.fjs-palette-field[data-field-type="textfield"]');
+
+      // when
+      drag(paletteEntry, below(getFieldNode('Datetime_1')));
+
+      // then
+      expect(formFieldRegistry.getAll()).to.have.length(9);
+
+      const selected = formEditor.get('selection').get();
+
+      expect(selected).to.include({ type: 'textfield' });
+      expect(getComponentIds(formEditor).indexOf(selected.id)).to.equal(
+        getComponentIds(formEditor).indexOf('Datetime_1') + 1,
+      );
+    });
+
+    describe('palette click', function () {
+      function clickEntry(type) {
+        const paletteEntry = container.querySelector(`.fjs-palette-field[data-field-type="${type}"]`);
+
+        dispatchMouseEvent(paletteEntry, 'click', { detail: 1, ...center(paletteEntry) });
+      }
+
+      it('should place form field on next click', async function () {
+        // given
+        await bootstrapFormEditor({ schema: schemaRows, container });
+
+        const formFieldRegistry = formEditor.get('formFieldRegistry');
+
+        const dragging = formEditor.get('dragging');
+
+        const position = below(getFieldNode('Datetime_1'));
+
+        // when
+        clickEntry('textfield');
+        moveDrag(position);
+
+        // assume
+        expect(dragging.isActive()).to.be.true;
+        expect(container.querySelector('.fjs-editor-ghost')).to.exist;
+        expect(container.querySelector('.fjs-editor-drop-line')).to.exist;
+
+        // when
+        dispatchMouseEvent(getFieldNode('Datetime_1'), 'click', { detail: 1, ...position });
+
+        // then
+        expect(dragging.isActive()).to.be.false;
+        expect(container.querySelector('.fjs-editor-ghost')).not.to.exist;
+        expect(formFieldRegistry.getAll()).to.have.length(9);
+
+        const selected = formEditor.get('selection').get();
+
+        expect(selected).to.include({ type: 'textfield' });
+        expect(getComponentIds(formEditor).indexOf(selected.id)).to.equal(
+          getComponentIds(formEditor).indexOf('Datetime_1') + 1,
+        );
       });
 
-      it('should emit <drag.drop>', async function () {
+      it('should place form field on tap', async function () {
         // given
-        let dragulaCreated = false;
-        const draggerSpy = spy();
+        await bootstrapFormEditor({ schema: schemaRows, container });
 
-        await bootstrapFormEditor({
-          schema,
-          container,
-          bootstrapExecute: (editor) => {
-            editor.on('dragula.created', () => {
-              dragulaCreated = true;
-            });
-            editor.on('drag.drop', draggerSpy);
-          },
-        });
+        const formFieldRegistry = formEditor.get('formFieldRegistry');
 
-        expect(dragulaCreated).to.be.true;
+        const position = below(getFieldNode('Datetime_1'));
 
         // when
-        startDragging(container);
-        moveDragging(container);
-        endDragging(container);
+        clickEntry('textfield');
+
+        // no pointer moves in between
+        dispatchPointerEvent(getFieldNode('Datetime_1'), 'pointerdown', { pointerType: 'touch', ...position });
+        dispatchMouseEvent(getFieldNode('Datetime_1'), 'click', { detail: 1, ...position });
 
         // then
-        expect(draggerSpy).to.have.been.called;
+        expect(formFieldRegistry.getAll()).to.have.length(9);
 
-        const context = draggerSpy.args[0][1];
-        expect(context.element).to.exist;
-        expect(context.source).to.exist;
-        expect(context.target).to.exist;
-        expect(context.sibling).to.exist;
+        const selected = formEditor.get('selection').get();
+
+        expect(getComponentIds(formEditor).indexOf(selected.id)).to.equal(
+          getComponentIds(formEditor).indexOf('Datetime_1') + 1,
+        );
       });
 
-      it('should emit <drag.hover>', async function () {
+      it('should cancel on <Escape>', async function () {
         // given
-        let dragulaCreated = false;
-        const draggerSpy = spy();
+        await bootstrapFormEditor({ schema: schemaRows, container });
 
-        await bootstrapFormEditor({
-          schema,
-          container,
-          bootstrapExecute: (editor) => {
-            editor.on('dragula.created', () => {
-              dragulaCreated = true;
-            });
-            editor.on('drag.hover', draggerSpy);
-          },
-        });
+        const initialIds = getComponentIds(formEditor);
 
-        expect(dragulaCreated).to.be.true;
+        const dragging = formEditor.get('dragging');
+
+        clickEntry('textfield');
+        moveDrag(below(getFieldNode('Datetime_1')));
 
         // when
-        startDragging(container);
-        moveDragging(container);
-        endDragging(container);
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
 
         // then
-        expect(draggerSpy).to.have.been.called;
-
-        const context = draggerSpy.args[0][1];
-        expect(context.element).to.exist;
-        expect(context.container).to.exist;
-        expect(context.source).to.exist;
+        expect(dragging.isActive()).to.be.false;
+        expect(container.querySelector('.fjs-editor-ghost')).not.to.exist;
+        expect(getComponentIds(formEditor)).to.eql(initialIds);
       });
 
-      it('should emit <drag.out>', async function () {
+      it('should cancel on rejected click', async function () {
         // given
-        let dragulaCreated = false;
-        const draggerSpy = spy();
+        await bootstrapFormEditor({ schema: schemaRows, container });
 
-        await bootstrapFormEditor({
-          schema,
-          container,
-          bootstrapExecute: (editor) => {
-            editor.on('dragula.created', () => {
-              dragulaCreated = true;
-            });
-            editor.on('drag.out', draggerSpy);
-          },
-        });
+        const initialIds = getComponentIds(formEditor);
 
-        expect(dragulaCreated).to.be.true;
+        const dragging = formEditor.get('dragging');
+
+        const bounds = getFieldNode('Number_1').getBoundingClientRect();
+
+        const position = { clientX: bounds.right - 2, clientY: bounds.top + bounds.height / 2 };
+
+        clickEntry('textfield');
+        moveDrag(position);
+
+        // assume
+        expect(dragging.getContext().data.result).to.include({ allowed: false });
 
         // when
-        startDragging(container);
-        moveDragging(container);
-        endDragging(container);
+        dispatchMouseEvent(getFieldNode('Number_1'), 'click', { detail: 1, ...position });
 
         // then
-        expect(draggerSpy).to.have.been.called;
-
-        const context = draggerSpy.args[0][1];
-        expect(context.element).to.exist;
-        expect(context.container).to.exist;
-        expect(context.source).to.exist;
+        expect(dragging.isActive()).to.be.false;
+        expect(getComponentIds(formEditor)).to.eql(initialIds);
       });
 
-      it('should emit <drag.cancel>', async function () {
+      it('should cancel on outside click, without consuming it', async function () {
         // given
-        let dragulaCreated = false;
-        const draggerSpy = spy();
+        await bootstrapFormEditor({ schema: schemaRows, container });
 
-        await bootstrapFormEditor({
-          schema,
-          container,
-          bootstrapExecute: (editor) => {
-            editor.on('dragula.created', () => {
-              dragulaCreated = true;
-            });
-            editor.on('drag.cancel', draggerSpy);
-          },
-        });
+        const initialIds = getComponentIds(formEditor);
 
-        expect(dragulaCreated).to.be.true;
+        const dragging = formEditor.get('dragging');
+
+        const outside = document.createElement('button');
+
+        container.appendChild(outside);
+
+        const clickSpy = spy();
+
+        outside.addEventListener('click', clickSpy);
+
+        clickEntry('textfield');
+        moveDrag(below(getFieldNode('Datetime_1')));
 
         // when
-        startDragging(container);
-        moveDragging(container);
-        endDragging(container);
+        dispatchPointerEvent(outside, 'pointerdown', center(outside));
+        dispatchMouseEvent(outside, 'click', { detail: 1, ...center(outside) });
 
         // then
-        expect(draggerSpy).to.have.been.called;
+        expect(dragging.isActive()).to.be.false;
+        expect(container.querySelector('.fjs-editor-ghost')).not.to.exist;
+        expect(clickSpy).to.have.been.calledOnce;
+        expect(getComponentIds(formEditor)).to.eql(initialIds);
+      });
+    });
 
-        const context = draggerSpy.args[0][1];
-        expect(context.element).to.exist;
-        expect(context.container).to.exist;
-        expect(context.source).to.exist;
+    it('should append form field on palette keyboard activation', async function () {
+      // given
+      await bootstrapFormEditor({ schema: schemaRows, container });
+
+      const formFieldRegistry = formEditor.get('formFieldRegistry');
+
+      formEditor.get('selection').set(formFieldRegistry.get('Number_1'));
+
+      const paletteEntry = container.querySelector('.fjs-palette-field[data-field-type="textfield"]');
+
+      // when
+      paletteEntry.focus();
+
+      // activated via <Enter> or <Space>
+      dispatchMouseEvent(paletteEntry, 'click', { detail: 0 });
+
+      // then
+      const selected = formEditor.get('selection').get();
+
+      expect(selected).to.include({ type: 'textfield' });
+      expect(getComponentIds(formEditor).at(-1)).to.equal(selected.id);
+
+      await waitFor(() => {
+        expect(document.activeElement).to.equal(getFieldNode(selected.id));
+      });
+    });
+
+    it('should NOT append form field on palette keyboard activation if disallowed', async function () {
+      // given
+      await bootstrapFormEditor({ schema: schemaRows, container });
+
+      const initialIds = getComponentIds(formEditor);
+
+      // veto before form rules allow it
+      formEditor.on('commandStack.formField.add.canExecute', 2000, () => false);
+
+      const paletteEntry = container.querySelector('.fjs-palette-field[data-field-type="textfield"]');
+
+      // when
+      dispatchMouseEvent(paletteEntry, 'click', { detail: 0 });
+
+      // then
+      expect(getComponentIds(formEditor)).to.eql(initialIds);
+      expect(formEditor.get('dragging').isActive()).to.be.false;
+    });
+
+    it('should cancel on <Escape>', async function () {
+      // given
+      await bootstrapFormEditor({ schema: schemaRows, container });
+
+      const initialIds = getComponentIds(formEditor);
+
+      const dragging = formEditor.get('dragging');
+
+      startDrag(getFieldNode('Radio_1'));
+      moveDrag(below(getFieldNode('Checkbox_1')));
+
+      // assume
+      expect(dragging.isActive()).to.be.true;
+
+      // when
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+
+      endDrag();
+
+      // then
+      expect(dragging.isActive()).to.be.false;
+      expect(container.querySelector('.fjs-editor-ghost')).not.to.exist;
+      expect(container.querySelector('.fjs-editor-drop-line')).not.to.exist;
+      expect(getComponentIds(formEditor)).to.eql(initialIds);
+    });
+
+    it('should cancel on command', async function () {
+      // given
+      await bootstrapFormEditor({ schema: schemaRows, container });
+
+      const dragging = formEditor.get('dragging');
+      const formFieldRegistry = formEditor.get('formFieldRegistry');
+
+      startDrag(getFieldNode('Radio_1'));
+      moveDrag(below(getFieldNode('Checkbox_1')));
+
+      // when
+      formEditor.get('modeling').removeFormField(formFieldRegistry.get('Radio_1'));
+
+      // then
+      expect(dragging.isActive()).to.be.false;
+      expect(container.querySelector('.fjs-editor-ghost')).not.to.exist;
+
+      // when
+      const initialIds = getComponentIds(formEditor);
+
+      endDrag(below(getFieldNode('Checkbox_1')));
+
+      // then
+      expect(getComponentIds(formEditor)).to.eql(initialIds);
+    });
+
+    it('should ignore other pointers', async function () {
+      // given
+      await bootstrapFormEditor({ schema: schemaRows, container });
+
+      const dragging = formEditor.get('dragging');
+
+      const position = below(getFieldNode('Checkbox_1'));
+
+      startDrag(getFieldNode('Radio_1'));
+      moveDrag(position);
+
+      // when
+      dispatchPointerEvent(document, 'pointermove', { pointerId: 1, clientX: 0, clientY: 0 });
+      dispatchPointerEvent(document, 'pointerup', { pointerId: 1 });
+      dispatchPointerEvent(document, 'pointercancel', { pointerId: 1 });
+
+      // then
+      expect(dragging.isActive()).to.be.true;
+      expect(dragging.getContext().pointer).to.eql({ x: position.clientX, y: position.clientY });
+
+      endDrag(position);
+
+      expect(dragging.isActive()).to.be.false;
+    });
+
+    it('should NOT start below threshold', async function () {
+      // given
+      await bootstrapFormEditor({ schema: schemaRows, container });
+
+      const dragging = formEditor.get('dragging');
+
+      const node = getFieldNode('Radio_1');
+      const { clientX, clientY } = center(node);
+
+      // when
+      dispatchPointerEvent(node, 'pointerdown', { clientX, clientY });
+      dispatchPointerEvent(document, 'pointermove', { clientX: clientX + 2, clientY });
+
+      // then
+      expect(dragging.isActive()).to.be.false;
+
+      endDrag();
+    });
+
+    it('should fire <drag.start> and <drag.end>', async function () {
+      // given
+      await bootstrapFormEditor({ schema: schemaRows, container });
+
+      const startSpy = spy(),
+        endSpy = spy();
+
+      formEditor.on('drag.start', startSpy);
+      formEditor.on('drag.end', endSpy);
+
+      // when
+      drag(getFieldNode('Radio_1'), below(getFieldNode('Checkbox_1')));
+
+      // then
+      expect(startSpy).to.have.been.calledOnce;
+      expect(endSpy).to.have.been.calledOnce;
+
+      const { context } = startSpy.args[0][0];
+
+      expect(context.data.formField.id).to.equal('Radio_1');
+    });
+
+    describe('lifecycle', function () {
+      const TYPES = ['start', 'move', 'end', 'cancel', 'cleanup'];
+
+      function recordEvents(prefix) {
+        const events = [];
+
+        TYPES.forEach((type) => {
+          formEditor.on(`${prefix}.${type}`, ({ context }) => {
+            if (events[events.length - 1] !== type) {
+              events.push(type);
+            }
+
+            expect(context.prefix).to.equal(prefix);
+          });
+        });
+
+        return events;
+      }
+
+      it('should fire <move.*> on completed move', async function () {
+        // given
+        await bootstrapFormEditor({ schema: schemaRows, container });
+
+        const events = recordEvents('move');
+
+        // when
+        drag(getFieldNode('Radio_1'), below(getFieldNode('Checkbox_1')));
+
+        // then
+        expect(events).to.eql(['start', 'move', 'end', 'cleanup']);
+      });
+
+      it('should fire <move.cancel> on <Escape>', async function () {
+        // given
+        await bootstrapFormEditor({ schema: schemaRows, container });
+
+        const events = recordEvents('move');
+
+        startDrag(getFieldNode('Radio_1'));
+        moveDrag(below(getFieldNode('Checkbox_1')));
+
+        // when
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+
+        endDrag();
+
+        // then
+        expect(events).to.eql(['start', 'move', 'cancel', 'cleanup']);
+      });
+
+      it('should fire <create.*> on create', async function () {
+        // given
+        await bootstrapFormEditor({ schema: schemaRows, container });
+
+        const events = recordEvents('create');
+
+        // when
+        drag(
+          container.querySelector('.fjs-palette-field[data-field-type="textfield"]'),
+          below(getFieldNode('Checkbox_1')),
+        );
+
+        // then
+        expect(events).to.eql(['start', 'move', 'end', 'cleanup']);
       });
     });
   });
 
-  describe('resize', function () {
-    function expectResized(test, fieldId, direction, prevCols, deltaCols, newCols, undo) {
-      it(test, async function () {
-        // given
-        await bootstrapFormEditor({
-          schema: schemaRows,
-          container,
-        });
+  describe('placement preview', function () {
+    let form, placementPreview;
 
-        const formFieldRegistry = formEditor.get('formFieldRegistry');
+    beforeEach(async function () {
+      await bootstrapFormEditor({ schema: schemaRows, container });
 
-        const field = formFieldRegistry.get(fieldId);
+      form = formEditor.get('formFieldRegistry').getForm();
+      placementPreview = formEditor.get('placementPreview');
+    });
 
-        formEditor.get('selection').set(field);
-
-        await expectSelected(fieldId);
-
-        // assume
-        expectLayout(field, {
-          columns: prevCols,
-          row: field.layout.row,
-        });
-
-        const formFieldNode = container.querySelector(`[data-id="${fieldId}"]`).parentNode;
-
-        const rowNode = getRowParent(formFieldNode);
-
-        const resizer = formFieldNode.querySelector(`.fjs-field-resize-handle-${direction}`);
-        const bounds = resizer.getBoundingClientRect();
-
-        // when
-        startResizing(resizer);
-        moveResizing(resizer, {
-          clientX: bounds.x + asPixels(deltaCols, rowNode),
-          clientY: bounds.y,
-        });
-        endResizing(resizer);
-
-        // then
-        expectLayout(formFieldRegistry.get(fieldId), {
-          columns: newCols,
-          row: field.layout.row,
-        });
-
-        // and when
-        if (undo) {
-          formEditor.get('commandStack').undo();
-
-          // then
-          expectLayout(formFieldRegistry.get(fieldId), {
-            columns: prevCols,
-            row: field.layout.row,
-          });
-        }
-      });
+    function getLines() {
+      return Array.from(container.querySelectorAll('.fjs-editor-drop-line'));
     }
 
-    it('render resize handles', async function () {
+    it('should show most recent request', function () {
       // given
-      await bootstrapFormEditor({
-        schema,
-        container,
-      });
+      placementPreview.show('a', { parent: form, position: { kind: 'row', index: 0 } });
 
-      const field = formEditor.get('formFieldRegistry').get('Textfield_1');
+      const top = getLines()[0].style.top;
 
       // when
-      formEditor.get('selection').set(field);
+      placementPreview.show('b', { parent: form, position: { kind: 'row', index: 2 } });
+
+      // then
+      expect(getLines()).to.have.length(1);
+      expect(getLines()[0].style.top).not.to.equal(top);
+    });
+
+    it('should show new last row without index', function () {
+      // given
+      placementPreview.show('a', { parent: form, position: { kind: 'row', index: Infinity } });
+
+      const top = getLines()[0].style.top;
+
+      // when
+      placementPreview.show('a', { parent: form, position: { kind: 'row' } });
+
+      // then
+      expect(getLines()).to.have.length(1);
+      expect(getLines()[0].style.top).to.equal(top);
+    });
+
+    it('should restore previous request on clear', function () {
+      // given
+      placementPreview.show('a', { parent: form, position: { kind: 'row', index: 0 } });
+
+      const top = getLines()[0].style.top;
+
+      placementPreview.show('b', { parent: form, position: { kind: 'row', index: 2 } });
+
+      // when
+      placementPreview.clear('b');
+
+      // then
+      expect(getLines()).to.have.length(1);
+      expect(getLines()[0].style.top).to.equal(top);
+
+      // when
+      placementPreview.clear('a');
+
+      // then
+      expect(getLines()).to.be.empty;
+    });
+
+    it('should keep other request on clear', function () {
+      // given
+      placementPreview.show('a', { parent: form, position: { kind: 'row', index: 0 } });
+
+      const top = getLines()[0].style.top;
+
+      placementPreview.show('b', { parent: form, position: { kind: 'row', index: 2 } });
+
+      // when
+      placementPreview.clear('a');
+
+      // then
+      expect(getLines()).to.have.length(1);
+      expect(getLines()[0].style.top).not.to.equal(top);
+    });
+  });
+
+  describe('selection tag', function () {
+    function getTag(id) {
+      return getFieldNode(id).querySelector(':scope > .fjs-editor-tag');
+    }
+
+    it('should show form field type', async function () {
+      // given
+      await bootstrapFormEditor({ schema: schemaRows, container });
+
+      // when
+      formEditor.get('selection').set(formEditor.get('formFieldRegistry').get('Textfield_1'));
 
       await expectSelected('Textfield_1');
 
-      const formFieldNode = container.querySelector('[data-id="Textfield_1"]').parentNode;
-
       // then
-      expect(formFieldNode.querySelector('.fjs-field-resize-handle-right')).to.exist;
-      expect(formFieldNode.querySelector('.fjs-field-resize-handle-left')).to.exist;
+      expect(getTag('Textfield_1').textContent).to.eql('Text field');
     });
 
-    it('should preview new column width', async function () {
-      // given
-      await bootstrapFormEditor({
-        schema: schemaRows,
-        container,
-      });
+    it('should NOT show selection for form', async function () {
+      // when
+      await bootstrapFormEditor({ schema: schemaRows, container });
 
-      const field = formEditor.get('formFieldRegistry').get('Textfield_1');
+      // assume
+      expect(formEditor.get('selection').get()).not.to.exist;
+
+      // then
+      const root = container.querySelector('.fjs-editor-root');
+
+      expect(root.classList.contains('fjs-editor-selected')).to.be.false;
+      expect(root.querySelector(':scope > .fjs-editor-tag')).not.to.exist;
+      expect(root.querySelector(':scope > .fjs-context-pad')).not.to.exist;
+    });
+  });
+
+  describe('move row', function () {
+    const schemaRowGroups = {
+      type: 'default',
+      id: 'Form_1',
+      components: [
+        { id: 'Textfield_1', type: 'textfield', key: 'a', layout: { row: 'Row_1' } },
+        { id: 'Number_1', type: 'number', key: 'b', layout: { row: 'Row_1' } },
+        {
+          id: 'Group_1',
+          type: 'group',
+          layout: { row: 'Row_2' },
+          components: [{ id: 'Textfield_2', type: 'textfield', key: 'c', layout: { row: 'Row_3' } }],
+        },
+        {
+          id: 'Group_2',
+          type: 'group',
+          path: 'nested',
+          layout: { row: 'Row_4' },
+          components: [{ id: 'Textfield_3', type: 'textfield', key: 'a', layout: { row: 'Row_5' } }],
+        },
+      ],
+    };
+
+    async function select(id) {
+      const selection = formEditor.get('selection');
+
+      await act(() => selection.set(formEditor.get('formFieldRegistry').get(id)));
+    }
+
+    function getRowGrip(id) {
+      return getFieldNode(id).querySelector(':scope > .fjs-context-pad [data-action="move-row"]');
+    }
+
+    it('should show as first context pad entry', async function () {
+      // given
+      await bootstrapFormEditor({ schema: schemaRows, container });
+
+      // when
+      await select('Textfield_1');
+
+      // then
+      const entries = getFieldNode('Textfield_1').querySelectorAll(':scope > .fjs-context-pad > *');
+
+      expect(entries[0]).to.equal(getRowGrip('Textfield_1'));
+      expect(entries[1].dataset.action).to.equal('move');
+      expect(entries[2].classList.contains('fjs-context-pad-separator')).to.be.true;
+    });
+
+    it('should show context pad within the editor', async function () {
+      // given
+      await bootstrapFormEditor({ schema: schemaRows, container });
+
+      // when
+      await select('Textfield_1');
+
+      // then
+      // the scrolling canvas clips anything outside of it
+      const canvasBounds = container.querySelector('.fjs-form-container').getBoundingClientRect();
+      const padBounds = getFieldNode('Textfield_1').querySelector(':scope > .fjs-context-pad').getBoundingClientRect();
+
+      expect(padBounds.width).to.be.above(0);
+      expect(padBounds.left).to.be.at.least(canvasBounds.left);
+      expect(padBounds.right).to.be.at.most(canvasBounds.right);
+      expect(padBounds.top).to.be.at.least(canvasBounds.top);
+    });
+
+    it('should NOT show for a single form field row', async function () {
+      // given
+      await bootstrapFormEditor({ schema: schemaRows, container });
+
+      // when
+      await select('Checkbox_1');
+
+      // then
+      expect(getFieldNode('Checkbox_1').querySelector(':scope > .fjs-context-pad [data-action="move"]')).to.exist;
+      expect(container.querySelector('[data-action="move-row"]')).not.to.exist;
+    });
+
+    it('should NOT show without selection', async function () {
+      // when
+      await bootstrapFormEditor({ schema: schemaRows, container });
+
+      // then
+      expect(formEditor.get('selection').get()).not.to.exist;
+      expect(container.querySelector('[data-action="move-row"]')).not.to.exist;
+    });
+
+    it('should move row', async function () {
+      // given
+      await bootstrapFormEditor({ schema: schemaRows, container });
+
+      const formFieldRegistry = formEditor.get('formFieldRegistry');
+
+      await select('Textfield_1');
+
+      // when
+      drag(getRowGrip('Textfield_1'), below(getRowParent(getFieldNode('Checkbox_1'))));
+
+      // then
+      expect(getComponentIds(formEditor)).to.eql([
+        'Checkbox_1',
+        'Textfield_1',
+        'Number_1',
+        'Textfield_2',
+        'Textarea_1',
+        'Datetime_1',
+        'Radio_1',
+      ]);
+
+      const textfield = formFieldRegistry.get('Textfield_1');
+      const number = formFieldRegistry.get('Number_1');
+
+      expect(textfield.layout).to.include({ columns: 8 });
+      expect(number.layout).to.include({ columns: 8, row: textfield.layout.row });
+      expect(textfield.layout.row).not.to.equal('Row_1');
+
+      expect(formEditor.get('selection').get()).to.equal(textfield);
+    });
+
+    it('should move row in a single step', async function () {
+      // given
+      await bootstrapFormEditor({ schema: schemaRows, container });
+
+      const initialIds = getComponentIds(formEditor);
+
+      await select('Textfield_1');
+
+      drag(getRowGrip('Textfield_1'), below(getRowParent(getFieldNode('Checkbox_1'))));
+
+      // when
+      formEditor.get('commandStack').undo();
+
+      // then
+      expect(getComponentIds(formEditor)).to.eql(initialIds);
+      expect(formEditor.get('formFieldRegistry').get('Number_1').layout.row).to.equal('Row_1');
+    });
+
+    it('should move row into group', async function () {
+      // given
+      await bootstrapFormEditor({ schema: schemaRowGroups, container });
+
+      const formFieldRegistry = formEditor.get('formFieldRegistry');
+
+      await select('Number_1');
+
+      // when
+      drag(getRowGrip('Number_1'), below(getRowParent(getFieldNode('Textfield_2'))));
+
+      // then
+      expect(formFieldRegistry.get('Group_1').components.map(({ id }) => id)).to.eql([
+        'Textfield_2',
+        'Textfield_1',
+        'Number_1',
+      ]);
+    });
+
+    it('should NOT move row against the rules', async function () {
+      // given
+      await bootstrapFormEditor({ schema: schemaRowGroups, container });
+
+      const initialIds = getComponentIds(formEditor);
+
+      const dragging = formEditor.get('dragging');
+
+      await select('Number_1');
+
+      // when
+      startDrag(getRowGrip('Number_1'));
+      moveDrag(below(getRowParent(getFieldNode('Textfield_3'))));
+
+      // then
+      expect(dragging.getContext().data.result).to.include({ allowed: false });
+      expect(container.querySelector('.fjs-editor-drag-hint').textContent).to.equal(
+        'Binding "nested.a" is already in use',
+      );
+      expect(container.querySelector('.fjs-editor-drop-line-error')).to.exist;
+
+      // when
+      endDrag();
+
+      // then
+      expect(getComponentIds(formEditor)).to.eql(initialIds);
+    });
+  });
+
+  describe('resize', function () {
+    async function select(id) {
+      const field = formEditor.get('formFieldRegistry').get(id);
 
       formEditor.get('selection').set(field);
 
-      await expectSelected('Textfield_1');
+      await expectSelected(id);
 
-      const formFieldNode = container.querySelector('[data-id="Textfield_1"]').parentNode;
+      return field;
+    }
 
-      const columnNode = formFieldNode.closest('.fjs-layout-column');
+    function getHandle(id, position) {
+      return getFieldNode(id).querySelector(`:scope > .fjs-field-resize-handle-${position}`);
+    }
 
-      const resizer = formFieldNode.querySelector('.fjs-field-resize-handle-right');
-      const bounds = resizer.getBoundingClientRect();
+    function resize(handle, columns) {
+      const rowBounds = getRowParent(handle).getBoundingClientRect();
+
+      const clientX = rowBounds.left + (columns * rowBounds.width) / 16;
+      const { clientY } = center(handle);
+
+      dispatchPointerEvent(handle, 'pointerdown', center(handle));
+      dispatchPointerEvent(document, 'pointermove', { clientX, clientY });
+      dispatchPointerEvent(document, 'pointerup', { clientX, clientY });
+    }
+
+    it('should render handles', async function () {
+      // given
+      await bootstrapFormEditor({ schema: schemaRows, container });
 
       // when
-      startResizing(resizer);
-      moveResizing(resizer, {
-        clientX: bounds.x + asPixels(-2, getRowParent(formFieldNode)),
-        clientY: bounds.y,
-      });
+      await select('Number_1');
 
       // then
-      expect(columnNode.classList.contains('fjs-layout-column')).to.be.true;
-      expect(columnNode.classList.contains('fjs-layout-column-6')).to.be.true;
-      expect(columnNode.classList.contains('fjs-layout-column-8')).to.be.false;
-
-      endResizing(resizer);
+      expect(getHandle('Number_1', 'left')).to.exist;
+      expect(getHandle('Number_1', 'right')).to.exist;
+      expect(getHandle('Number_1', 'bottom')).not.to.exist;
     });
 
-    expectResized('should resize form field - right, decrease', 'Textfield_1', 'right', 8, -2, 6);
+    it('should NOT render left handle for first field in a row', async function () {
+      // given
+      await bootstrapFormEditor({ schema: schemaRows, container });
 
-    expectResized('should resize form field - right, increase', 'Radio_1', 'right', 8, 2, 10);
+      // when
+      await select('Textfield_1');
 
-    expectResized('should resize form field - left, decrease', 'Textfield_1', 'left', 8, 2, 6);
+      // then
+      expect(getHandle('Textfield_1', 'left')).not.to.exist;
+      expect(getHandle('Textfield_1', 'right')).to.exist;
+    });
 
-    expectResized('should resize form field - left, increase', 'Radio_1', 'left', 8, -2, 10);
+    it('should resize right, shrinking neighbor', async function () {
+      // given
+      await bootstrapFormEditor({ schema: schemaRows, container });
 
-    expectResized('should NOT resize form field - invalid, no more cols left', 'Textfield_1', 'right', 8, 4, 8);
+      const formFieldRegistry = formEditor.get('formFieldRegistry');
 
-    expectResized('should NOT resize form field - max cols reached', 'Textfield_1', 'right', 8, 20, 8);
+      await select('Textfield_2');
 
-    expectResized('should NOT resize form field - min cols reached', 'Textfield_1', 'right', 8, -8, 8);
+      // when
+      resize(getHandle('Textfield_2', 'right'), 8);
 
-    expectResized('should resize form field - undo', 'Radio_1', 'right', 8, 2, 10, true);
+      // then
+      expect(formFieldRegistry.get('Textfield_2').layout.columns).to.equal(8);
+      expect(formFieldRegistry.get('Textarea_1').layout.columns).to.equal(8);
+    });
+
+    it('should resize left, trading with neighbor', async function () {
+      // given
+      await bootstrapFormEditor({ schema: schemaRows, container });
+
+      const formFieldRegistry = formEditor.get('formFieldRegistry');
+
+      await select('Number_1');
+
+      // when
+      resize(getHandle('Number_1', 'left'), 6);
+
+      // then
+      expect(formFieldRegistry.get('Textfield_1').layout.columns).to.equal(6);
+      expect(formFieldRegistry.get('Number_1').layout.columns).to.equal(10);
+    });
+
+    it('should resize in a single step', async function () {
+      // given
+      await bootstrapFormEditor({ schema: schemaRows, container });
+
+      const formFieldRegistry = formEditor.get('formFieldRegistry');
+
+      await select('Textfield_2');
+
+      resize(getHandle('Textfield_2', 'right'), 8);
+
+      // when
+      formEditor.get('commandStack').undo();
+
+      // then
+      expect(formFieldRegistry.get('Textfield_2').layout.columns).to.equal(6);
+      expect(formFieldRegistry.get('Textarea_1').layout.columns).to.equal(10);
+    });
+
+    describe('without change', function () {
+      const schema = {
+        type: 'default',
+        components: [
+          { type: 'textfield', id: 'Textfield_1', key: 'textfield1', layout: { row: 'Row_1' } },
+          { type: 'textfield', id: 'Textfield_2', key: 'textfield2', layout: { row: 'Row_1' } },
+          { type: 'textfield', id: 'Textfield_3', key: 'textfield3', layout: { row: 'Row_1' } },
+        ],
+      };
+
+      function drag(handle, dx = 0) {
+        const { clientX, clientY } = center(handle);
+
+        dispatchPointerEvent(handle, 'pointerdown', { clientX, clientY });
+        dispatchPointerEvent(document, 'pointermove', { clientX: clientX + dx, clientY });
+        dispatchPointerEvent(document, 'pointerup', { clientX: clientX + dx, clientY });
+      }
+
+      function expectUnchanged() {
+        const formFieldRegistry = formEditor.get('formFieldRegistry');
+
+        expect(
+          ['Textfield_1', 'Textfield_2', 'Textfield_3'].map((id) => formFieldRegistry.get(id).layout.columns),
+        ).to.eql([undefined, undefined, undefined]);
+
+        expect(formEditor.get('commandStack').canUndo()).to.be.false;
+      }
+
+      for (const position of ['left', 'right']) {
+        it(`should NOT change on click (${position} handle)`, async function () {
+          // given
+          await bootstrapFormEditor({ schema, container });
+
+          await select('Textfield_3');
+
+          // when
+          drag(getHandle('Textfield_3', position));
+
+          // then
+          expectUnchanged();
+        });
+      }
+
+      it('should NOT change on small drag', async function () {
+        // given
+        await bootstrapFormEditor({ schema, container });
+
+        await select('Textfield_3');
+
+        // when
+        drag(getHandle('Textfield_3', 'right'), 3);
+
+        // then
+        expectUnchanged();
+      });
+    });
+
+    it('should reset to auto width on double click', async function () {
+      // given
+      await bootstrapFormEditor({ schema: schemaRows, container });
+
+      const formFieldRegistry = formEditor.get('formFieldRegistry');
+
+      await select('Radio_1');
+
+      const handle = getHandle('Radio_1', 'right');
+
+      // when
+      handle.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+
+      // then
+      expect(formFieldRegistry.get('Radio_1').layout.columns).not.to.exist;
+    });
+
+    it('should cancel on <Escape>', async function () {
+      // given
+      await bootstrapFormEditor({ schema: schemaRows, container });
+
+      const formFieldRegistry = formEditor.get('formFieldRegistry');
+
+      await select('Textfield_2');
+
+      const handle = getHandle('Textfield_2', 'right');
+      const rowBounds = getRowParent(handle).getBoundingClientRect();
+
+      dispatchPointerEvent(handle, 'pointerdown', center(handle));
+      dispatchPointerEvent(document, 'pointermove', {
+        clientX: rowBounds.left + rowBounds.width / 2,
+        clientY: center(handle).clientY,
+      });
+
+      // when
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+
+      dispatchPointerEvent(document, 'pointerup', center(handle));
+
+      // then
+      expect(formEditor.get('dragging').isActive()).to.be.false;
+      expect(formFieldRegistry.get('Textfield_2').layout.columns).to.equal(6);
+    });
   });
 
   describe('a11y', function () {
@@ -1731,20 +2426,6 @@ async function expectSelected(expectedId) {
   });
 }
 
-function expectLayout(field, layout) {
-  expect(field.layout).to.eql(layout);
-}
-
-function dispatchEvent(element, type, options = {}) {
-  const event = document.createEvent('Event');
-
-  event.initEvent(type, true, true);
-
-  Object.keys(options).forEach((key) => (event[key] = options[key]));
-
-  element.dispatchEvent(event);
-}
-
 function dispatchPointerEvent(element, type, options = {}) {
   const event = new PointerEvent(type, {
     bubbles: true,
@@ -1755,68 +2436,61 @@ function dispatchPointerEvent(element, type, options = {}) {
   element.dispatchEvent(event);
 }
 
-function startResizing(node, position) {
-  if (!position) {
-    const bounds = node.getBoundingClientRect();
-    position = {
-      clientX: bounds.x,
-      clientY: bounds.y,
-    };
-  }
+function dispatchMouseEvent(element, type, options = {}) {
+  const event = new MouseEvent(type, {
+    bubbles: true,
+    cancelable: true,
+    ...options,
+  });
 
-  dispatchEvent(node, 'dragstart', position);
+  element.dispatchEvent(event);
 }
 
-function moveResizing(node, position) {
-  dispatchEvent(node, 'dragover', position);
+function getFieldNode(id) {
+  return document.querySelector(`.fjs-element[data-id="${id}"]`);
 }
 
-function endResizing(node) {
-  dispatchEvent(node, 'dragend');
+function center(node) {
+  const bounds = node.getBoundingClientRect();
+
+  return {
+    clientX: bounds.left + bounds.width / 2,
+    clientY: bounds.top + bounds.height / 2,
+  };
 }
 
-function startDragging(container, node) {
-  if (!node) {
-    node = container.querySelector('.fjs-palette-field[data-field-type="textfield"]');
-  }
+function below(node) {
+  const bounds = node.getBoundingClientRect();
 
-  dispatchPointerEvent(node, 'pointerdown', { pointerId: 1, buttons: 1 });
+  return {
+    clientX: bounds.left + bounds.width / 2,
+    clientY: bounds.bottom - 4,
+  };
 }
 
-function moveDragging(container, position) {
-  const form = container.querySelector('.fjs-drop-container-vertical[data-id="Form_1"]');
+function startDrag(node) {
+  const position = center(node);
 
-  if (!position) {
-    const bounds = form.getBoundingClientRect();
-    position = {
-      clientX: bounds.x,
-      clientY: bounds.y,
-    };
-  }
-
-  dispatchPointerEvent(form, 'pointermove', { pointerId: 1, buttons: 1, ...position });
+  dispatchPointerEvent(node, 'pointerdown', position);
+  dispatchPointerEvent(document, 'pointermove', { clientX: position.clientX + 10, clientY: position.clientY + 10 });
 }
 
-function endDragging(container) {
-  const form = container.querySelector('.fjs-drop-container-vertical[data-id="Form_1"]');
-  dispatchPointerEvent(form, 'pointerup', { pointerId: 1 });
+function moveDrag(position) {
+  dispatchPointerEvent(document, 'pointermove', position);
 }
 
-function getRowOrder(container) {
-  const order = [];
-
-  const rows = container.querySelectorAll('.fjs-layout-row');
-  rows.forEach((r) => order.push(r.dataset.rowId));
-
-  return order;
+function endDrag(position = {}) {
+  dispatchPointerEvent(document, 'pointerup', position);
 }
 
-function asPixels(columns, parent) {
-  const totalWidth = parent.getBoundingClientRect().width;
+function drag(node, position) {
+  startDrag(node);
+  moveDrag(position);
+  endDrag(position);
+}
 
-  const oneColumn = (1 / 16) * totalWidth;
-
-  return Math.round(columns * oneColumn);
+function getComponentIds(formEditor) {
+  return formEditor.getSchema().components.map((component) => component.id);
 }
 
 function getRowParent(node) {

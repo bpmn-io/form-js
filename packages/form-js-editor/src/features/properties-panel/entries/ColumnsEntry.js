@@ -4,7 +4,7 @@ import { useService } from '../hooks';
 
 import { isSelectEntryEdited, SelectEntry } from '@bpmn-io/properties-panel';
 
-import { MIN_COLUMNS } from '../../../core/FormLayoutValidator';
+import { MIN_COLUMNS } from '../../../core/LayoutUtil';
 import { useCallback } from 'preact/hooks';
 
 export const AUTO_OPTION_VALUE = '';
@@ -30,13 +30,18 @@ function Columns(props) {
 
   const debounce = useService('debounce');
   const translate = useService('translate');
-  const formLayoutValidator = useService('formLayoutValidator');
+  const rules = useService('rules');
 
   const validate = useCallback(
     (value) => {
-      return formLayoutValidator.validateField(field, value ? parseInt(value) : null);
+      const { allowed, reason } = rules.check('formField.resize', {
+        formField: field,
+        columns: value ? parseInt(value) : null,
+      });
+
+      return allowed === false ? reason || translate('Not allowed') : null;
     },
-    [field, formLayoutValidator],
+    [field, rules, translate],
   );
 
   const setValue = (value, error) => {

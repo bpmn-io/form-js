@@ -107,6 +107,30 @@ describe('FormLayouter', function () {
     });
   }));
 
+  describe('#getPosition', function () {
+    it('should get position', inject(function (formLayouter, formFieldRegistry) {
+      // given
+      const field = formFieldRegistry.get('Checkbox_1');
+
+      // when
+      const position = formLayouter.getPosition(field);
+
+      // then
+      expect(position).to.eql({ rowIndex: 1, index: 1 });
+    }));
+
+    it('should return null for root', inject(function (formLayouter, form) {
+      // given
+      const { schema } = form._getState();
+
+      // when
+      const position = formLayouter.getPosition(schema);
+
+      // then
+      expect(position).to.be.null;
+    }));
+  });
+
   it('#nextRowId', inject(function (formLayouter) {
     // when
     const id = formLayouter.nextRowId();
