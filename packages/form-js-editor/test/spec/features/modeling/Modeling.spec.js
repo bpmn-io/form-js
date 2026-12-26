@@ -318,6 +318,36 @@ describe('features/modeling', function () {
       expect(parent.components[0]).to.equal(formField);
     }));
 
+    it('should keep new row on <redo>', inject(function (commandStack, formFieldRegistry, formLayouter, modeling) {
+      // given
+      const form = formFieldRegistry.getForm();
+
+      const text = formFieldRegistry.get('Text_1'),
+        html = formFieldRegistry.get('Html_1');
+
+      modeling.moveFormField(text, form, { kind: 'row' });
+
+      const rowIndex = formLayouter.getRows(form.id).length - 1;
+
+      modeling.moveFormField(html, form, { kind: 'column', rowIndex, index: 1 });
+
+      commandStack.undo();
+      commandStack.undo();
+
+      // when
+      commandStack.redo();
+      commandStack.redo();
+
+      // then
+      const rows = formLayouter
+        .getRows(form.id)
+        .filter(({ components }) => components.includes('Text_1') || components.includes('Html_1'));
+
+      expect(rows).to.have.length(1);
+      expect(rows[0].components).to.eql(['Text_1', 'Html_1']);
+      expect(html.layout.row).to.equal(text.layout.row);
+    }));
+
     describe('same parent', function () {
       describe('down', function () {
         const sourceIndex = 0,
