@@ -9,6 +9,7 @@ import {
   ViewerCommandsModule,
   RepeatRenderModule,
   PagingModule,
+  FormActionsModule,
 } from './features';
 
 import { CoreModule } from './core';
@@ -450,6 +451,7 @@ export class Form {
       ViewerCommandsModule,
       RepeatRenderModule,
       PagingModule,
+      FormActionsModule,
     ];
   }
 

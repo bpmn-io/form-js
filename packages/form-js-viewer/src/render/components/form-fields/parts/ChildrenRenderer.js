@@ -31,7 +31,8 @@ export function ChildrenRenderer(props) {
 }
 
 function SimpleChildrenRenderer(props) {
-  const { ChildrenRoot, Empty, field } = props;
+  const { footer, ...rowsProps } = props;
+  const { ChildrenRoot, Empty, field } = rowsProps;
 
   const { components = [] } = field;
 
@@ -39,8 +40,9 @@ function SimpleChildrenRenderer(props) {
 
   return (
     <ChildrenRoot class="fjs-vertical-layout fjs-children" field={field}>
-      <RowsRenderer {...props} />
+      <RowsRenderer {...rowsProps} />
       {isEmpty ? <Empty field={field} /> : null}
+      {footer}
     </ChildrenRoot>
   );
 }
