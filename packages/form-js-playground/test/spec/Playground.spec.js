@@ -14,6 +14,7 @@ import schema from './form.json';
 import otherSchema from './other-form.json';
 import rowsSchema from './rows-form.json';
 import customSchema from './custom.json';
+import pagingSchema from '../../../form-js-viewer/test/spec/features/paging/paging.json';
 
 import { CustomFormFieldsModule } from '../custom/viewer';
 import { CustomPropertiesProviderModule } from '../custom/editor';
@@ -38,7 +39,8 @@ insertCSS('custom.css', customStyles);
 const singleStartBasic = isSingleStart('basic');
 const singleStartRows = isSingleStart('rows');
 const singleStartCustom = isSingleStart('custom');
-const singleStart = singleStartBasic || singleStartRows || singleStartCustom;
+const singleStartMultiPage = isSingleStart('multi-page');
+const singleStart = singleStartBasic || singleStartRows || singleStartCustom || singleStartMultiPage;
 
 describe('playground', function () {
   const container = document.body;
@@ -129,6 +131,25 @@ describe('playground', function () {
 
     // then
     expect(playground).to.exist;
+  });
+
+  (singleStartMultiPage ? it.only : it)('should render multi-page demo', async function () {
+    // when
+    await act(() => {
+      playground = new Playground({
+        container,
+        schema: pagingSchema,
+      });
+    });
+
+    // then
+    expect(
+      playground
+        .getEditor()
+        .getSchema()
+        .components.map(({ label }) => label),
+    ).to.eql(['Person', 'Guardian', 'Summary']);
+    expect(playground.getForm().get('paging').getCurrentPage().id).to.eql('Page_person');
   });
 
   (singleStartRows ? it.only : it)('should render', async function () {
@@ -745,6 +766,126 @@ describe('playground', function () {
     // then
     expect(playground.getForm()._getState().properties).to.include({ disabled: true });
     expect(domQuery('select[aria-label="Preview mode"]', container).value).to.equal('disabled');
+  });
+
+  describe('host navigation', function () {
+    const getHostButtons = () =>
+      [...domQueryAll('.fjs-pgl-paging-navigation button', container)].map((button) => button.textContent);
+
+    const clickHostButton = (label) =>
+      act(() =>
+        [...domQueryAll('.fjs-pgl-paging-navigation button', container)]
+          .find((button) => button.textContent === label)
+          .click(),
+      );
+
+    const getToggle = () => domQuery('.fjs-pgl-checkbox input', container);
+
+    it('should navigate multi-page form', async function () {
+      // given
+      await act(() => {
+        playground = new Playground({ container, schema: pagingSchema, data: { name: 'Bob', age: 5 } });
+      });
+
+      const form = playground.getForm();
+      const submissions = [];
+
+      form.on('submit', (event) => submissions.push(event));
+
+      // assume
+      expect(getHostButtons()).to.eql(['Next']);
+
+      // when
+      await clickHostButton('Next');
+
+      // then
+      expect(form.get('paging').getCurrentPage().id).to.eql('Page_guardian');
+      expect(getHostButtons()).to.eql(['Back', 'Next']);
+
+      // when
+      await clickHostButton('Back');
+
+      // then
+      expect(form.get('paging').getCurrentPage().id).to.eql('Page_person');
+
+      // when
+      await clickHostButton('Next');
+      await clickHostButton('Next');
+
+      // then
+      // the guardian is required
+      expect(form.get('paging').getCurrentPage().id).to.eql('Page_guardian');
+
+      // when
+      await act(() => form._update({ fieldInstance: getFieldInstance(form, 'guardian'), value: 'Eve' }));
+      await clickHostButton('Next');
+
+      // then
+      expect(getHostButtons()).to.eql(['Back', 'Submit']);
+
+      // when
+      await clickHostButton('Submit');
+
+      // then
+      expect(submissions).to.have.length(1);
+    });
+
+    it('should disable buttons in disabled preview', async function () {
+      // given
+      await act(() => {
+        playground = new Playground({ container, schema: pagingSchema });
+      });
+
+      // when
+      await act(() => changePreviewMode(container, 'disabled'));
+
+      // then
+      const buttons = [...domQueryAll('.fjs-pgl-paging-navigation button', container)];
+
+      expect(buttons).not.to.be.empty;
+      expect(buttons.every((button) => button.disabled)).to.be.true;
+    });
+
+    it('should hide buttons via toggle', async function () {
+      // given
+      await act(() => {
+        playground = new Playground({ container, schema: pagingSchema });
+      });
+
+      // when
+      await act(() => getToggle().click());
+
+      // then
+      expect(getToggle().checked).to.be.false;
+      expect(getHostButtons()).to.be.empty;
+    });
+
+    it('should offer only Submit if all pages are excluded', async function () {
+      // when
+      await act(() => {
+        playground = new Playground({
+          container,
+          schema: {
+            type: 'default',
+            components: [{ id: 'Page_1', type: 'page', conditional: { hide: '=true' }, components: [] }],
+          },
+        });
+      });
+
+      // then
+      expect(getHostButtons()).to.eql(['Submit']);
+    });
+
+    it('should NOT render for single-page form', async function () {
+      // when
+      await act(() => {
+        playground = new Playground({ container, schema });
+      });
+
+      // then
+      expect(getToggle()).not.to.exist;
+      expect(getHostButtons()).to.be.empty;
+    });
   });
 
   describe('event emitting', function () {

@@ -251,7 +251,10 @@ export class FormFieldDragging {
 
     // positions change, e.g. on scroll: always draw anew
     if (result) {
-      this._placementPreview.show('dragging', target, { error: !result.allowed });
+      this._placementPreview.show('dragging', target, {
+        error: !result.allowed,
+        formFields: data.formFields || [data.formField || data.attrs],
+      });
     } else {
       this._placementPreview.clear('dragging');
     }

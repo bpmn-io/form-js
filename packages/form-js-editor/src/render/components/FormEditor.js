@@ -25,6 +25,7 @@ import { Slot, SlotFillRoot } from '../../features/render-injection/slot-fill';
 import { FieldResizer } from './FieldResizer';
 import { ContextPad } from './ContextPad';
 import { TypePicker } from './TypePicker';
+import { EnclosingFrame } from './editor-form-fields/EditorPage';
 
 /**
  * Elements of a form field that do not start a drag or select.
@@ -266,11 +267,49 @@ function DebugColumns(props) {
 function Children(props) {
   const { field } = props;
 
-  return (
+  const isRoot = !field._parent;
+
+  const enclosing = useEnclosing(isRoot);
+
+  const body = (
     <div class={classNames('fjs-children', props.class)} data-id={field.id}>
       {props.children}
     </div>
   );
+
+  return isRoot ? (
+    <EnclosingFrame field={field} enclosing={enclosing}>
+      {body}
+    </EnclosingFrame>
+  ) : (
+    body
+  );
+}
+
+/**
+ * @param {boolean} isRoot
+ *
+ * @return {boolean} whether the content of the form shows enclosed in a page, cf. `PagingPreview`
+ */
+function useEnclosing(isRoot) {
+  const eventBus = useService('eventBus');
+  const pagingPreview = useService('pagingPreview');
+
+  const [enclosing, setEnclosing] = useState(isRoot && pagingPreview.isEnclosing());
+
+  useEffect(() => {
+    if (!isRoot) {
+      return;
+    }
+
+    const onChanged = (event) => setEnclosing(event.enclosing);
+
+    eventBus.on('pagingPreview.changed', onChanged);
+
+    return () => eventBus.off('pagingPreview.changed', onChanged);
+  }, [eventBus, isRoot]);
+
+  return isRoot && enclosing;
 }
 
 function Row(props) {

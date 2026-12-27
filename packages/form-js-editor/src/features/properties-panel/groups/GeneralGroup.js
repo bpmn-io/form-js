@@ -24,6 +24,7 @@ import {
   PaginationEntry,
   RowCountEntry,
   VersionTagEntry,
+  PagingEntry,
   AcceptEntry,
   MultipleEntry,
   DocumentsDataSourceEntry,
@@ -34,6 +35,7 @@ export function GeneralGroup(field, editField, getService) {
   const entries = [
     ...IdEntry({ field, editField }),
     ...VersionTagEntry({ field, editField }),
+    ...PagingEntry({ field }),
     ...LabelEntry({ field, editField }),
     ...DescriptionEntry({ field, editField }),
     ...KeyEntry({ field, editField, getService }),

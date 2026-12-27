@@ -1,5 +1,5 @@
 export function Section(props) {
-  const elements = Array.isArray(props.children) ? props.children : [props.children];
+  const elements = (Array.isArray(props.children) ? props.children : [props.children]).filter(Boolean);
 
   const { headerItems, children } = elements.reduce(
     (_, child) => {
