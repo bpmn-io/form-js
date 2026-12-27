@@ -141,6 +141,19 @@ form.submit(); // validates the whole form, revealing the first page with an err
 
 `isFirst` and `isLast` tell whether no included page comes before or after the current one. Both hold if there is no current page, i.e. if conditions exclude all pages or the form is single-page. `paging.changed` carries `getState()`. It fires after every import (a single-page form gets `page: null, pages: []`), on navigation, when submit reveals a page with errors, on reset, and when conditions include or exclude pages. It does not fire on value changes that leave the current page and the included pages unchanged, on validation errors, or when the form turns read-only or disabled.
 
+Optionally render a page header for multi-page forms:
+
+```javascript
+new Form({ container, paging: { header: 'progress' } }); // "Page 2 of 3 · Guardian"
+new Form({ container, paging: { header: 'steps' } }); // one clickable step per included page
+```
+
+The header is off by default and ignored for single-page forms. Step navigation
+uses `paging.goTo`, so forward navigation validates only the current page;
+backward navigation does not validate. Hosts rendering their own chrome can use
+the `paging` API instead.
+
+
 A read-only form navigates without validation. Pressing <kbd>Enter</kbd> in a field submits the form on the last page only.
 
 ### Form actions

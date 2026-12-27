@@ -21,6 +21,13 @@ describe('features/paging', function () {
 
   const getCurrentPageId = () => form.get('paging').getCurrentPage().id;
 
+  const getRect = (selector) => {
+    const { top, bottom, left } = container.querySelector(selector).getBoundingClientRect();
+    const origin = container.getBoundingClientRect();
+
+    return { top: top - origin.top, bottom: bottom - origin.top, left: left - origin.left };
+  };
+
   const getShownPages = () => container.querySelectorAll('.fjs-pages > [data-page-id]:not([hidden])');
 
   beforeEach(function () {
@@ -490,6 +497,161 @@ describe('features/paging', function () {
       expect(getCurrentPageId()).to.eql('Page_summary');
       expect(form._getState().errors).to.be.empty;
     });
+  });
+
+  describe('header', function () {
+    const getSteps = () => [...container.querySelectorAll('.fjs-paging-step')];
+
+    it('should be off by default', async function () {
+      // when
+      await bootstrapForm();
+
+      // then
+      expect(container.querySelector('.fjs-paging-header')).not.to.exist;
+    });
+
+    it('should ignore the header option for single-page forms', async function () {
+      // when
+      await bootstrapForm({
+        schema: {
+          type: 'default',
+          components: [{ type: 'textfield', key: 'name' }],
+        },
+        paging: { header: 'steps' },
+      });
+
+      // then
+      expect(container.querySelector('.fjs-paging-header')).not.to.exist;
+    });
+
+    it('should show progress with the current included-page total', async function () {
+      // given
+      await bootstrapForm({ data: { name: 'Bob', age: 5 }, paging: { header: 'progress' } });
+
+      // then
+      expect(container.querySelector('.fjs-paging-progress').textContent).to.eql('Page 1 of 3 · Person');
+
+      // when
+      const age = container.querySelector('input[id$="Field_age"]');
+
+      await userEvent.clear(age);
+      await userEvent.type(age, '30');
+
+      // then
+      expect(container.querySelector('.fjs-paging-progress').textContent).to.eql('Page 1 of 2 · Person');
+    });
+
+    it('should show progress without a page label', async function () {
+      // when
+      await bootstrapForm({
+        schema: {
+          type: 'default',
+          components: [
+            { id: 'Page_1', type: 'page', components: [] },
+            { id: 'Page_2', type: 'page', components: [] },
+          ],
+        },
+        paging: { header: 'progress' },
+      });
+
+      // then
+      expect(container.querySelector('.fjs-paging-progress').textContent).to.eql('Page 1 of 2');
+    });
+
+    it('should navigate steps by keyboard and expose the current step', async function () {
+      // given
+      await bootstrapForm({ data: { name: 'Bob', age: 5 }, paging: { header: 'steps' } });
+
+      const navigation = container.querySelector('nav[aria-label="Pages"]');
+      let steps = getSteps();
+
+      // then
+      expect(steps.map((step) => step.textContent)).to.eql(['1Person', '2Guardian', '3Summary']);
+      expect(steps[0].getAttribute('aria-current')).to.eql('step');
+
+      // when
+      const age = container.querySelector('input[id$="Field_age"]');
+
+      await userEvent.clear(age);
+      await userEvent.type(age, '30');
+
+      // then
+      steps = getSteps();
+      expect(steps.map((step) => step.textContent)).to.eql(['1Person', '2Summary']);
+
+      // when
+      steps[1].focus();
+      await userEvent.keyboard('{Enter}');
+
+      // then
+      expect(getCurrentPageId()).to.eql('Page_summary');
+      expect(form._getState().errors).to.be.empty;
+      expect(steps[1].getAttribute('aria-current')).to.eql('step');
+      expect(navigation.getAttribute('aria-label')).to.eql('Pages');
+    });
+
+    it('should not navigate forward if the current page is invalid', async function () {
+      // given
+      await bootstrapForm({ data: { name: 'Bob' }, paging: { header: 'steps' } });
+
+      const summaryStep = getSteps().find((step) => step.textContent.endsWith('Summary'));
+
+      // when
+      await userEvent.click(summaryStep);
+
+      // then
+      expect(getCurrentPageId()).to.eql('Page_person');
+      expect(Object.keys(form._getState().errors)).to.eql(['Field_age']);
+    });
+
+    it('should disable steps for disabled forms', async function () {
+      // given
+      await bootstrapForm({ paging: { header: 'steps' }, properties: { disabled: true } });
+
+      // when
+      await userEvent.click(getSteps()[1]);
+
+      // then
+      expect(getSteps().every((step) => step.disabled)).to.be.true;
+      expect(getCurrentPageId()).to.eql('Page_person');
+    });
+
+    it('should navigate steps without validation in read-only forms', async function () {
+      // given
+      await bootstrapForm({ paging: { header: 'steps' }, properties: { readOnly: true } });
+      const summaryStep = getSteps().find((step) => step.textContent.endsWith('Summary'));
+
+      expect(summaryStep).to.exist;
+
+      // when
+      await userEvent.click(summaryStep);
+
+      // then
+      expect(getCurrentPageId()).to.eql('Page_summary');
+      expect(form._getState().errors).to.be.empty;
+    });
+    for (const header of ['progress', 'steps']) {
+      it(`should align ${header} header with page content`, async function () {
+        // given
+        await bootstrapForm({ data: { name: 'Bob', age: 5 } });
+
+        const withoutHeader = getRect('.fjs-form-field-textfield');
+
+        form.destroy();
+
+        // when
+        await bootstrapForm({ data: { name: 'Bob', age: 5 }, paging: { header } });
+
+        // then
+        const headerRect = getRect('.fjs-paging-header');
+        const name = getRect('.fjs-form-field-textfield');
+        const age = getRect('.fjs-form-field-number');
+
+        expect(headerRect.left).to.be.closeTo(name.left, 1);
+        expect(headerRect.top).to.be.closeTo(withoutHeader.top, 1);
+        expect(name.top - headerRect.bottom).to.be.closeTo(age.top - name.bottom, 1);
+      });
+    }
   });
 
   describe('page change', function () {

@@ -45,6 +45,7 @@ export function PlaygroundRoot(config) {
   const inputDataRef = useRef();
   const outputDataRef = useRef();
   const recreatePreviewRef = useRef();
+  const previewOptionsRef = useRef({ formActions: { render: true }, paging: {} });
   const previewModeRef = useRef(
     viewerProperties?.readOnly ? 'readOnly' : viewerProperties?.disabled ? 'disabled' : 'editable',
   );
@@ -53,6 +54,7 @@ export function PlaygroundRoot(config) {
   const [schema, setSchema] = useState();
   const [data, setData] = useState();
   const [renderFormActions, setRenderFormActions] = useState(true);
+  const [pagingHeader, setPagingHeader] = useState('none');
 
   const load = useCallback((schema, data) => {
     formEditorRef.current.importSchema(schema, data);
@@ -72,11 +74,11 @@ export function PlaygroundRoot(config) {
       contentAttributes: { 'aria-label': 'Form Output', tabIndex: 0 },
     }));
 
-    const createPreview = (renderActions) => {
+    const createPreview = () => {
       const formViewer = (formViewerRef.current = new Form({
         container: viewerContainerRef.current,
         additionalModules: [...(additionalModules || []), ...(viewerAdditionalModules || [])],
-        formActions: { render: renderActions },
+        ...previewOptionsRef.current,
         properties: {
           ...getPreviewModeProperties(previewModeRef.current),
           ...(viewerProperties || {}),
@@ -97,16 +99,18 @@ export function PlaygroundRoot(config) {
       return formViewer;
     };
 
-    createPreview(true);
+    createPreview();
 
     // embed the form in another way, keeping what the user entered
-    recreatePreviewRef.current = async (renderActions) => {
+    recreatePreviewRef.current = async (options) => {
+      previewOptionsRef.current = { ...previewOptionsRef.current, ...options };
+
       const { schema, data } = formViewerRef.current._getState();
       const page = formViewerRef.current.get('paging').getCurrentPage();
 
       formViewerRef.current.destroy();
 
-      const formViewer = createPreview(renderActions);
+      const formViewer = createPreview();
 
       if (schema) {
         await formViewer.importSchema(schema, data);
@@ -278,7 +282,15 @@ export function PlaygroundRoot(config) {
 
     setRenderFormActions(render);
 
-    recreatePreviewRef.current(render);
+    recreatePreviewRef.current({ formActions: { render } });
+  }, []);
+
+  const handlePagingHeaderChange = useCallback((event) => {
+    const { value } = event.currentTarget;
+
+    setPagingHeader(value);
+
+    recreatePreviewRef.current({ paging: value === 'none' ? {} : { header: value } });
   }, []);
 
   const hideEmbedModal = useCallback(() => {
@@ -337,6 +349,18 @@ export function PlaygroundRoot(config) {
               onChange={handleFormActionsChange}>
               <option value="rendered">Actions</option>
               <option value="notRendered">No actions</option>
+            </select>
+          </Section.HeaderItem>
+          <Section.HeaderItem>
+            <select
+              class="fjs-pgl-select"
+              aria-label="Page header"
+              title="Page header"
+              value={pagingHeader}
+              onChange={handlePagingHeaderChange}>
+              <option value="none">No header</option>
+              <option value="progress">Progress</option>
+              <option value="steps">Steps</option>
             </select>
           </Section.HeaderItem>
           <div ref={viewerContainerRef} class="fjs-pgl-form-container fjs-pgl-preview"></div>
