@@ -1,4 +1,5 @@
 import { AutoWidthBehavior } from './AutoWidthBehavior';
+import { FormActionsBehavior } from './FormActionsBehavior';
 import { IdBehavior } from './IdBehavior';
 import { KeyBehavior } from './KeyBehavior';
 import { PagingBehavior } from './PagingBehavior';
@@ -11,6 +12,7 @@ import { TableDataSourceBehavior } from './TableDataSourceBehavior';
 export const BehaviorModule = {
   __init__: [
     'autoWidthBehavior',
+    'formActionsBehavior',
     'idBehavior',
     'keyBehavior',
     'pagingBehavior',
@@ -21,6 +23,7 @@ export const BehaviorModule = {
     'tableDataSourceBehavior',
   ],
   autoWidthBehavior: ['type', AutoWidthBehavior],
+  formActionsBehavior: ['type', FormActionsBehavior],
   idBehavior: ['type', IdBehavior],
   keyBehavior: ['type', KeyBehavior],
   pagingBehavior: ['type', PagingBehavior],

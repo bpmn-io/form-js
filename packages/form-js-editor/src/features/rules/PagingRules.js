@@ -6,7 +6,7 @@ const HIGH_PRIORITY = 1500;
 
 /**
  * Rules for multi-page forms: pages go into rows of their own at the root of a form,
- * and the root of a multi-page form contains nothing but pages.
+ * and the root of a multi-page form contains nothing but pages, and its form actions.
  *
  * The first page encloses the form content, cf. `PagingBehavior`: it is added
  * to the form as a whole, never at a position.
@@ -52,7 +52,7 @@ export class PagingRules extends RuleProvider {
         return this._reject(context, this._translate('The first page is added to the form as a whole'));
       }
 
-      if (type !== 'page' && isRoot && isPagedForm(form)) {
+      if (type !== 'page' && type !== 'actions' && isRoot && isPagedForm(form)) {
         return this._reject(context, this._translate('Multi-page forms can only contain pages at the root'));
       }
     }

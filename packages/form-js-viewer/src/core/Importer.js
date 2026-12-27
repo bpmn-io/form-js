@@ -101,6 +101,8 @@ export class Importer {
    * @return {Array<any>} imported components
    */
   importFormFields(components, parentId) {
+    validateActions(components, this._formFieldRegistry.get(parentId));
+
     return components.map((component, index) => {
       return this.importFormField(component, parentId, index);
     });
@@ -108,3 +110,27 @@ export class Importer {
 }
 
 Importer.$inject = ['formFieldRegistry', 'pathRegistry', 'fieldFactory', 'formLayouter'];
+
+/**
+ * Form actions go last at the root of a form, in a row of their own, and contain only buttons.
+ *
+ * @param {Array<any>} components
+ * @param {any} parent
+ */
+function validateActions(components, parent) {
+  const index = components.findIndex((component) => component.type === 'actions');
+
+  if (index !== -1 && (parent._parent || index !== components.length - 1)) {
+    throw new Error('form actions must be the last component at the root of a form');
+  }
+
+  const row = index !== -1 && components[index].layout && components[index].layout.row;
+
+  if (row && components.some((component, i) => i !== index && component.layout && component.layout.row === row)) {
+    throw new Error('form actions must have a row of their own');
+  }
+
+  if (parent.type === 'actions' && components.some((component) => component.type !== 'button')) {
+    throw new Error('form actions can only contain buttons');
+  }
+}

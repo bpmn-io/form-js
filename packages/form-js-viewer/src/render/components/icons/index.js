@@ -22,6 +22,7 @@ import GroupIcon from './Group.svg';
 import TableIcon from './Table.svg';
 import FilePickerIcon from './FilePicker.svg';
 import DocumentPreviewIcon from './DocumentPreview.svg';
+import FormActionsIcon from './FormActions.svg';
 
 export const iconsByType = (type) => {
   return {
@@ -32,6 +33,7 @@ export const iconsByType = (type) => {
     datetime: DatetimeIcon,
     group: GroupIcon,
     page: FormIcon,
+    actions: FormActionsIcon,
     iframe: IFrameIcon,
     image: ImageIcon,
     number: NumberIcon,

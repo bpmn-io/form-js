@@ -1,6 +1,6 @@
 import { merge } from 'min-dash';
 import { buildExpressionContext, clone, getAncestryList } from '../../util';
-import { isPagedForm } from './util';
+import { getPages, isPagedForm } from './util';
 
 /**
  * Page-by-page navigation for forms whose root components are pages.
@@ -50,7 +50,7 @@ export class Paging {
 
     const context = buildExpressionContext({ this: filteredData, data: filteredData, i: [], parent: null });
 
-    return this._formFieldRegistry.getForm().components.filter((page) => {
+    return getPages(this._formFieldRegistry.getForm()).filter((page) => {
       const hide = page.conditional && page.conditional.hide;
 
       return !hide || this._conditionChecker.check(hide, context) !== true;
@@ -70,7 +70,7 @@ export class Paging {
     }
 
     // current page got excluded: continue with the next included one, else the nearest preceding
-    const allPages = this._formFieldRegistry.getForm().components;
+    const allPages = getPages(this._formFieldRegistry.getForm());
     const currentIndex = allPages.findIndex((page) => page.id === this._currentPageId);
 
     return pages.find((page) => allPages.indexOf(page) > currentIndex) || pages[pages.length - 1] || null;

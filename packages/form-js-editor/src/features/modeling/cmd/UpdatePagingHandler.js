@@ -41,7 +41,7 @@ export class UpdatePagingHandler {
   revert() {}
 
   _unwrap(form) {
-    const pages = [...form.components];
+    const pages = form.components.filter((component) => component.type === 'page');
 
     // the rows of all pages, in order, as laid out before anything moves
     const rows = pages.flatMap((page) =>

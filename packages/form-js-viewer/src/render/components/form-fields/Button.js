@@ -9,18 +9,24 @@ export function Button(props) {
   const { action = 'submit' } = field;
 
   const form = useService('form');
+  const paging = useService('paging', false);
 
   const evaluatedLabel = useSingleLineTemplateEvaluation(field.label || '', { debug: true });
 
   const isSignal = action === 'signal';
+  const isNavigation = action === 'previous' || action === 'next';
 
-  const onClick = isSignal ? () => form._signal({ formField: field, indexes }) : undefined;
+  const onClick = isSignal
+    ? () => form._signal({ formField: field, indexes })
+    : isNavigation
+      ? () => paging && paging[action]()
+      : undefined;
 
   return (
     <div class={formFieldClasses(type)}>
       <button
         class="fjs-button"
-        type={isSignal ? 'button' : action}
+        type={isSignal || isNavigation ? 'button' : action}
         disabled={disabled}
         onClick={onClick}
         onFocus={() => onFocus && onFocus()}
@@ -36,7 +42,7 @@ Button.config = {
   keyed: false,
   name: 'Button',
   group: 'action',
-  search: ['submit', 'reset'],
+  search: ['submit', 'reset', 'previous', 'next'],
   create: (options = {}) => ({
     label: 'Button',
     action: 'submit',
