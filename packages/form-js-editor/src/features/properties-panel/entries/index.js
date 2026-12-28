@@ -40,6 +40,7 @@ export { HeadersSourceSelectEntry } from './HeadersSourceSelectEntry';
 export { ColumnsExpressionEntry } from './ColumnsExpressionEntry';
 export { StaticColumnsSourceEntry } from './StaticColumnsSourceEntry';
 export { VersionTagEntry } from './VersionTagEntry';
+export { PagingEntry } from './PagingEntry';
 export { AcceptEntry } from './AcceptEntry';
 export { MultipleEntry } from './MultipleEntry';
 export { DocumentsDataSourceEntry } from './DocumentsDataSource';

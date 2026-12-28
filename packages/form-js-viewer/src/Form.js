@@ -8,6 +8,7 @@ import {
   MarkdownRendererModule,
   ViewerCommandsModule,
   RepeatRenderModule,
+  PagingModule,
 } from './features';
 
 import { CoreModule } from './core';
@@ -215,6 +216,10 @@ export class Form {
       const errors = this.validate();
 
       if (Object.keys(errors).length) {
+        const paging = this.get('paging', false);
+
+        paging && paging.revealErrors(errors);
+
         return;
       }
     }
@@ -233,8 +238,24 @@ export class Form {
    * @returns {Errors}
    */
   validate() {
+    const errors = this._validateFieldInstances(this.get('formFieldInstanceRegistry').getAllKeyed());
+
+    this._setState({ errors });
+
+    return errors;
+  }
+
+  /**
+   * @internal
+   *
+   * Validate the given field instances, without updating the form state.
+   *
+   * @param {Array<Object>} fieldInstances
+   *
+   * @returns {Errors}
+   */
+  _validateFieldInstances(fieldInstances) {
     const formFieldRegistry = this.get('formFieldRegistry'),
-      formFieldInstanceRegistry = this.get('formFieldInstanceRegistry'),
       validator = this.get('validator');
 
     const { data } = this._getState();
@@ -242,7 +263,7 @@ export class Form {
 
     const getErrorPath = (id, indexes) => [id, ...Object.values(indexes || {})];
 
-    formFieldInstanceRegistry.getAllKeyed().forEach((fieldInstance) => {
+    fieldInstances.forEach((fieldInstance) => {
       const { id, valuePath, indexes } = fieldInstance;
 
       const field = formFieldRegistry.get(id);
@@ -260,8 +281,6 @@ export class Form {
         set(errors, getErrorPath(field.id, indexes), fieldErrors);
       }
     });
-
-    this._setState({ errors });
 
     // @ts-ignore
     return errors;
@@ -430,6 +449,7 @@ export class Form {
       MarkdownRendererModule,
       ViewerCommandsModule,
       RepeatRenderModule,
+      PagingModule,
     ];
   }
 

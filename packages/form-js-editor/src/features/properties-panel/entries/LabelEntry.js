@@ -158,6 +158,8 @@ function getLabelText(type) {
       return 'Group label';
     case 'table':
       return 'Table label';
+    case 'page':
+      return 'Page label';
     case 'iframe':
     case 'documentPreview':
       return 'Title';

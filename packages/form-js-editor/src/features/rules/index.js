@@ -1,10 +1,12 @@
 import { FormRules } from './FormRules';
+import { PagingRules } from './PagingRules';
 import { Rules } from './Rules';
 
 export const RulesModule = {
-  __init__: ['formRules'],
+  __init__: ['formRules', 'pagingRules'],
   rules: ['type', Rules],
   formRules: ['type', FormRules],
+  pagingRules: ['type', PagingRules],
 };
 
-export { FormRules, Rules };
+export { FormRules, PagingRules, Rules };

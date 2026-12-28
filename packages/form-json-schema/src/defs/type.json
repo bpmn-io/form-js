@@ -24,6 +24,7 @@
     "iframe",
     "expression",
     "filepicker",
-    "documentPreview"
+    "documentPreview",
+    "page"
   ]
 }
