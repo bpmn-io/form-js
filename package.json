@@ -127,7 +127,7 @@
     "raw-loader": "^4.0.2",
     "rollup": "^4.60.3",
     "rollup-plugin-copy": "^3.5.0",
-    "sass": "^1.97.3",
+    "sass": "^2.0.0",
     "sass-loader": "^16.0.7",
     "sinon": "^22.0.0",
     "sinon-chai": "^4.0.0",
