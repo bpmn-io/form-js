@@ -60,7 +60,7 @@
           "$ref": "src/defs/examples/components.json"
         },
         {
-          "description": "If any root component is a page, all root components must be pages.",
+          "description": "If any root component is a page, all root components must be pages or form actions.",
           "if": {
             "contains": {
               "properties": {
@@ -75,7 +75,7 @@
             "items": {
               "properties": {
                 "type": {
-                  "const": "page"
+                  "enum": ["page", "actions"]
                 }
               },
               "required": ["type"]

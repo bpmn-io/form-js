@@ -145,6 +145,8 @@ button.onclick = () => formActions.invoke(action.id);
 
 By default, a form offers _Back_ and _Next_ if it is multi-page, and _Submit_ unless it has a submit button of its own.
 
+An `actions` field, as the form's last item, replaces these defaults with its buttons.
+
 ## Styling
 
 For proper styling include the `form-js.css` stylesheet and font used:

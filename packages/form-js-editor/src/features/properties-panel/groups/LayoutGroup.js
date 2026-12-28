@@ -5,7 +5,10 @@ export function LayoutGroup(field, editField, getService) {
 
   const translate = getService('translate');
 
-  if (type === 'default' || type === 'page') {
+  const parent = field._parent && getService('formFieldRegistry').get(field._parent);
+
+  // laid out by the form, cf. `FieldResizer`
+  if (['default', 'page', 'actions'].includes(type) || (parent && parent.type === 'actions')) {
     return null;
   }
 

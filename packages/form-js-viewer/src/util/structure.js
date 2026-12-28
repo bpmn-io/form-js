@@ -20,7 +20,7 @@ export const getAncestryList = (formFieldId, formFieldRegistry) => {
   return ids;
 };
 
-const CONTAINER_TYPES = ['default', 'group', 'dynamiclist', 'page'];
+const CONTAINER_TYPES = ['default', 'group', 'dynamiclist', 'page', 'actions'];
 
 /**
  * Check whether a form field contains other form fields.
