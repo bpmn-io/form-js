@@ -108,7 +108,7 @@ Check out [a full example](https://github.com/bpmn-io/form-js-examples).
 
 A form whose root holds only `page`s shows one page at a time. Pages hidden by a condition are skipped.
 
-Your application renders the navigation via the `paging` service:
+Your application renders the navigation via the `paging` service, or via [form actions](#form-actions):
 
 ```javascript
 const paging = form.get('paging');
@@ -122,6 +122,28 @@ back.onclick = () => paging.previous();
 next.onclick = () => paging.next(); // validates the current page
 submit.onclick = () => form.submit();
 ```
+
+### Form actions
+
+The `formActions` service tells which actions, such as _Back_, _Next_ and _Submit_, a form offers and whether they are available. Let the form render them as buttons below its content:
+
+```javascript
+const form = new Form({ container, formActions: { render: true } });
+```
+
+Or render your own buttons from them:
+
+```javascript
+const formActions = form.get('formActions');
+
+form.on('formActions.changed', ({ actions }) => {
+  renderButtons(actions); // [ { id, role, label, available, ... } ]
+});
+
+button.onclick = () => formActions.invoke(action.id);
+```
+
+By default, a form offers _Back_ and _Next_ if it is multi-page, and _Submit_ unless it has a submit button of its own.
 
 ## Styling
 
@@ -226,6 +248,10 @@ Fired whenever a schema has finished importing, whether it succeeds or fails.
 ### `paging.changed :: { page, pages, index, isFirst, isLast }`
 
 Fired whenever the current page or the included pages of a multi-page form change.
+
+### `formActions.changed :: { actions }`
+
+Fired whenever the actions a form offers, or their availability, change.
 
 ### Layouting events
 
