@@ -1,10 +1,11 @@
+import { isContainer } from '@bpmn-io/form-js-viewer';
 import { simpleSelectEntryFactory } from './factories';
 
 export function LayouterAppearanceEntry(props) {
   const { field } = props;
 
   const translate = props.translate;
-  if (!['group', 'dynamiclist'].includes(field.type)) {
+  if (!isContainer(field) || field.type === 'default') {
     return [];
   }
 

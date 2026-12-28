@@ -54,6 +54,7 @@ Checkbox.config = {
   keyed: true,
   name: 'Checkbox',
   group: 'selection',
+  search: ['toggle', 'switch'],
   emptyValue: false,
   sanitizeValue: ({ value }) => value === true,
   create: (options = {}) => ({

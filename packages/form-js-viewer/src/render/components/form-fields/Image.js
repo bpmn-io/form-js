@@ -49,6 +49,7 @@ Image.config = {
   keyed: false,
   name: 'Image view',
   group: 'presentation',
+  search: ['picture'],
   create: (options = {}) => options,
   getSubheading: (field) => field.alt,
 };

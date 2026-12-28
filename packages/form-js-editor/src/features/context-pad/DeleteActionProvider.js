@@ -1,18 +1,16 @@
-import { collectPaletteEntries } from '../palette/components/Palette';
+import { DeleteIcon } from '../../render/components/icons';
 
 /**
  * A context pad provider that contributes the delete action for form fields.
  *
  * @param {import('./FormFieldContextActions').FormFieldContextActions} formFieldContextActions
- * @param {import('../modeling/Modeling').Modeling} modeling
- * @param {import('../../core/FormFieldRegistry').FormFieldRegistry} formFieldRegistry
- * @param {import('../../render/EditorFormFields').EditorFormFields} formFields
+ * @param {import('../editor-actions/FormEditorActions').FormEditorActions} editorActions
+ * @param {import('../../core/FormFieldEntries').FormFieldEntries} formFieldEntries
  */
 export class DeleteActionProvider {
-  constructor(formFieldContextActions, modeling, formFieldRegistry, formFields, translate) {
-    this._modeling = modeling;
-    this._formFieldRegistry = formFieldRegistry;
-    this._formFields = formFields;
+  constructor(formFieldContextActions, editorActions, formFieldEntries, translate) {
+    this._editorActions = editorActions;
+    this._formFieldEntries = formFieldEntries;
     this._translate = translate;
 
     formFieldContextActions.registerProvider(500, this);
@@ -27,9 +25,8 @@ export class DeleteActionProvider {
       return {};
     }
 
-    const modeling = this._modeling;
-    const formFieldRegistry = this._formFieldRegistry;
-    const formFields = this._formFields;
+    const editorActions = this._editorActions;
+    const formFieldEntries = this._formFieldEntries;
     const translate = this._translate;
 
     return {
@@ -37,41 +34,23 @@ export class DeleteActionProvider {
         action: (event) => {
           event.stopPropagation();
 
-          const parentField = formFieldRegistry.get(formField._parent);
-          const index = getFormFieldIndex(parentField, formField);
-
-          modeling.removeFormField(formField, parentField, index);
+          // the context pad shows for the selected form field only
+          editorActions.trigger('removeSelection');
         },
-        title: getRemoveButtonTitle(formField, formFields, translate),
-        icon: 'delete',
+        title: getRemoveButtonTitle(formField, formFieldEntries, translate),
+        icon: DeleteIcon,
         group: 'actions',
       },
     };
   }
 }
 
-DeleteActionProvider.$inject = ['formFieldContextActions', 'modeling', 'formFieldRegistry', 'formFields', 'translate'];
+DeleteActionProvider.$inject = ['formFieldContextActions', 'editorActions', 'formFieldEntries', 'translate'];
 
 // helpers //////////
 
-function getFormFieldIndex(parent, formField) {
-  let fieldFormIndex = parent.components.length;
-
-  parent.components.forEach(({ id }, index) => {
-    if (id === formField.id) {
-      fieldFormIndex = index;
-    }
-  });
-
-  return fieldFormIndex;
-}
-
-function findPaletteEntry(type, formFields) {
-  return collectPaletteEntries(formFields).find((entry) => entry.type === type);
-}
-
-function getRemoveButtonTitle(formField, formFields, translate) {
-  const entry = findPaletteEntry(formField.type, formFields);
+function getRemoveButtonTitle(formField, formFieldEntries, translate) {
+  const entry = formFieldEntries.get(formField.type);
 
   if (!entry) {
     return translate('Remove form field');

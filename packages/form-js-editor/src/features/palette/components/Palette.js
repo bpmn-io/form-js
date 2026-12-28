@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
+import { useCallback, useMemo, useRef, useState } from 'preact/hooks';
+
+import search from 'diagram-js/lib/features/search/search';
 
 import { useService } from '../../../render/hooks';
 import { sanitizeImageSource } from '@bpmn-io/form-js-viewer';
@@ -8,15 +10,7 @@ import { Slot } from '../../render-injection/slot-fill';
 import { PaletteEntry } from './PaletteEntry';
 
 /**
- * @typedef { import('@bpmn-io/form-js-viewer').FormFields } FormFields
- *
- * @typedef { {
- *  label: string,
- *  type: string,
- *  group: ('basic-input'|'selection'|'presentation'|'action'),
- *  icon: preact.FunctionalComponent,
- *  iconUrl: string
- * } } PaletteEntry
+ * @typedef { import('../../../core/FormFieldEntries').FormFieldEntry } FormFieldEntry
  */
 
 export const PALETTE_GROUPS = [
@@ -43,45 +37,25 @@ export const PALETTE_GROUPS = [
 ];
 
 export function Palette(props) {
-  const formFields = useService('formFields');
+  const formFieldEntries = useService('formFieldEntries');
   const translate = useService('translate');
 
-  const initialPaletteEntries = useRef(collectPaletteEntries(formFields));
-
-  const [paletteEntries, setPaletteEntries] = useState(initialPaletteEntries.current);
+  const paletteEntries = useRef(formFieldEntries.getAll()).current;
 
   const [searchTerm, setSearchTerm] = useState('');
 
   /** @type {import("preact").RefObject<HTMLInputElement>} */
   const inputRef = useRef();
 
-  const groups = groupEntries(paletteEntries);
+  const groups = useMemo(() => {
+    if (!searchTerm.trim()) {
+      return groupEntries(paletteEntries);
+    }
 
-  const simplifyString = useCallback((str) => {
-    return str.toLowerCase().replace(/\s+/g, '');
-  }, []);
+    const entries = searchEntries(paletteEntries, searchTerm, translate);
 
-  const filter = useCallback(
-    (entry) => {
-      const simplifiedSearchTerm = simplifyString(searchTerm);
-
-      if (!simplifiedSearchTerm) {
-        return true;
-      }
-
-      const simplifiedEntryLabel = simplifyString(translate(entry.label));
-      const simplifiedEntryType = simplifyString(entry.type);
-
-      return simplifiedEntryLabel.includes(simplifiedSearchTerm) || simplifiedEntryType.includes(simplifiedSearchTerm);
-    },
-    [searchTerm, simplifyString, translate],
-  );
-
-  // filter entries on search change
-  useEffect(() => {
-    const entries = initialPaletteEntries.current.filter(filter);
-    setPaletteEntries(entries);
-  }, [filter, searchTerm]);
+    return entries.length ? [{ id: 'search-results', entries }] : [];
+  }, [paletteEntries, searchTerm, translate]);
 
   const handleInput = useCallback(
     (event) => {
@@ -128,8 +102,8 @@ export function Palette(props) {
       <div class="fjs-palette-entries">
         {groups.map(({ label, entries, id }) => (
           <div class="fjs-palette-group" data-group-id={id} key={id}>
-            <span class="fjs-palette-group-title">{translate(label)}</span>
-            <div class="fjs-palette-fields fjs-drag-container fjs-no-drop">
+            {label && <span class="fjs-palette-group-title">{translate(label)}</span>}
+            <div class="fjs-palette-fields">
               {entries.map((entry) => {
                 return <PaletteEntry key={entry.type} getPaletteIcon={getPaletteIcon} {...entry} />;
               })}
@@ -149,6 +123,28 @@ const FillRoot = (fill) => <div className="fjs-palette-footer-fill">{fill.childr
 
 // helpers ///////
 
+/**
+ * Search entries by their (translated) label, type and search terms,
+ * the way diagram-js does.
+ *
+ * @param {Array<FormFieldEntry>} entries
+ * @param {string} searchTerm
+ * @param {Function} translate
+ *
+ * @returns {Array<FormFieldEntry>} matching entries, best match first
+ */
+function searchEntries(entries, searchTerm, translate) {
+  const items = entries.map((entry) => ({
+    type: entry.type,
+    label: translate(entry.label),
+    search: [entry.type, ...(entry.search || [])],
+  }));
+
+  return search(items, searchTerm, { keys: ['label', 'search'] }).map(({ item }) =>
+    entries.find((entry) => entry.type === item.type),
+  );
+}
+
 function groupEntries(entries) {
   const groups = PALETTE_GROUPS.map((group) => {
     return {
@@ -165,29 +161,6 @@ function groupEntries(entries) {
   });
 
   return groups.filter((g) => g.entries.length);
-}
-
-/**
- * Returns a list of palette entries.
- *
- * @param {FormFields} formFields
- * @returns {Array<PaletteEntry>}
- */
-export function collectPaletteEntries(formFields) {
-  return Object.entries(formFields._formFields)
-    .map(([type, formField]) => {
-      const { config: fieldConfig } = formField;
-
-      return {
-        // fieldConfig.label is used to maintain backwards compatibility with custom form fields
-        label: fieldConfig.name || fieldConfig.label,
-        type: type,
-        group: fieldConfig.group,
-        icon: fieldConfig.icon,
-        iconUrl: fieldConfig.iconUrl,
-      };
-    })
-    .filter(({ type }) => type !== 'default');
 }
 
 /**

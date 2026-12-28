@@ -16,4 +16,11 @@ export class FormFields {
   get(type) {
     return this._formFields[type];
   }
+
+  /**
+   * @return {Array<string>} the types form fields got registered under
+   */
+  getTypes() {
+    return Object.keys(this._formFields);
+  }
 }

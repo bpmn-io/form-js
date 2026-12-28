@@ -2,13 +2,26 @@ export class Selection {
   constructor(eventBus) {
     this._eventBus = eventBus;
     this._selection = null;
+
+    eventBus.on('form.clear', () => this.clear());
   }
 
+  /**
+   * @return {Object|null} the selected form field, or `null` if the form is selected
+   */
   get() {
     return this._selection;
   }
 
-  set(selection) {
+  /**
+   * Select a form field. Selecting the form clears the selection,
+   * as nothing selected means the form is selected.
+   *
+   * @param {Object|null} formField
+   */
+  set(formField) {
+    const selection = formField && formField._parent ? formField : null;
+
     if (this._selection === selection) {
       return;
     }

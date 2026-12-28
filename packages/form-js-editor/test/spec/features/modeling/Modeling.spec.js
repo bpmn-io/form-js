@@ -37,7 +37,7 @@ describe('features/modeling', function () {
 
     it('<do>', inject(function (modeling, formFieldRegistry) {
       // when
-      const field = modeling.addFormField(formField, parent, targetIndex);
+      const field = modeling.addFormField(formField, parent, { kind: 'row', index: targetIndex });
 
       // then
       expect(field.id).to.exist;
@@ -50,7 +50,7 @@ describe('features/modeling', function () {
 
     it('<undo>', inject(function (modeling, commandStack, formFieldRegistry) {
       // given
-      const field = modeling.addFormField(formField, parent, targetIndex);
+      const field = modeling.addFormField(formField, parent, { kind: 'row', index: targetIndex });
 
       // when
       commandStack.undo();
@@ -64,7 +64,7 @@ describe('features/modeling', function () {
 
     it('<redo>', inject(function (modeling, commandStack, formFieldRegistry) {
       // given
-      const field = modeling.addFormField(formField, parent, targetIndex);
+      const field = modeling.addFormField(formField, parent, { kind: 'row', index: targetIndex });
 
       // when
       commandStack.undo();
@@ -75,6 +75,50 @@ describe('features/modeling', function () {
       expect(formFieldRegistry.get(field.id)).to.equal(field);
 
       expect(parent.components.map(({ id }) => id)).to.eql([formField.id, ...formFieldIds]);
+    }));
+
+    it('should add to row', inject(function (modeling, formLayouter) {
+      // given
+      const row = formLayouter.getRowForField(parent.components[1]);
+
+      // when
+      const field = modeling.addFormField(formField, parent, { kind: 'column', rowIndex: 1, index: 1 });
+
+      // then
+      expect(parent.components.map(({ id }) => id)).to.eql([
+        formFieldIds[0],
+        formFieldIds[1],
+        field.id,
+        ...formFieldIds.slice(2),
+      ]);
+
+      expect(field.layout.row).to.eql(row.id);
+    }));
+
+    it('should add after last row', inject(function (modeling) {
+      // when
+      const field = modeling.addFormField(formField, parent);
+
+      // then
+      expect(parent.components.map(({ id }) => id)).to.eql([...formFieldIds, field.id]);
+    }));
+
+    it('should throw on non-existing position', inject(function (modeling, commandStack, formFieldRegistry) {
+      // when
+      const add = () => modeling.addFormField(formField, parent, { kind: 'column', rowIndex: 100, index: 0 });
+
+      // then
+      expect(add).to.throw(/position <.*> does not exist in <Form_1>/);
+
+      expect(commandStack.canUndo()).to.be.false;
+      expect(formFieldRegistry.getAll()).to.have.length(formFieldsLength);
+    }));
+
+    it('should throw on legacy signature', inject(function (modeling) {
+      // then
+      expect(() => modeling.addFormField(formField, parent, targetIndex)).to.throw(
+        /modeling.addFormField\(attrs, parent, index\) is no longer supported/,
+      );
     }));
   });
 
@@ -248,6 +292,62 @@ describe('features/modeling', function () {
   });
 
   describe('#moveFormField', function () {
+    it('should throw on legacy signature', inject(function (modeling, formFieldRegistry) {
+      // given
+      const parent = formFieldRegistry.get('Form_1');
+      const formField = parent.components[0];
+
+      // then
+      expect(() => modeling.moveFormField(formField, parent, parent, 0, 2)).to.throw(
+        /modeling.moveFormField\(formField, sourceFormField, .*\) is no longer supported/,
+      );
+    }));
+
+    it('should throw on non-existing position', inject(function (modeling, commandStack, formFieldRegistry) {
+      // given
+      const parent = formFieldRegistry.get('Form_1');
+      const formField = parent.components[0];
+
+      // when
+      const move = () => modeling.moveFormField(formField, parent, { kind: 'row', index: -1 });
+
+      // then
+      expect(move).to.throw(/position <.*> does not exist in <Form_1>/);
+
+      expect(commandStack.canUndo()).to.be.false;
+      expect(parent.components[0]).to.equal(formField);
+    }));
+
+    it('should keep new row on <redo>', inject(function (commandStack, formFieldRegistry, formLayouter, modeling) {
+      // given
+      const form = formFieldRegistry.getForm();
+
+      const text = formFieldRegistry.get('Text_1'),
+        html = formFieldRegistry.get('Html_1');
+
+      modeling.moveFormField(text, form, { kind: 'row' });
+
+      const rowIndex = formLayouter.getRows(form.id).length - 1;
+
+      modeling.moveFormField(html, form, { kind: 'column', rowIndex, index: 1 });
+
+      commandStack.undo();
+      commandStack.undo();
+
+      // when
+      commandStack.redo();
+      commandStack.redo();
+
+      // then
+      const rows = formLayouter
+        .getRows(form.id)
+        .filter(({ components }) => components.includes('Text_1') || components.includes('Html_1'));
+
+      expect(rows).to.have.length(1);
+      expect(rows[0].components).to.eql(['Text_1', 'Html_1']);
+      expect(html.layout.row).to.equal(text.layout.row);
+    }));
+
     describe('same parent', function () {
       describe('down', function () {
         const sourceIndex = 0,
@@ -266,7 +366,7 @@ describe('features/modeling', function () {
           formFieldIds = parent.components.map(({ id }) => id);
 
           // when
-          modeling.moveFormField(formField, parent, parent, sourceIndex, targetIndex);
+          modeling.moveFormField(formField, parent, { kind: 'row', index: targetIndex });
         }));
 
         it('<do>', inject(function (formFieldRegistry) {
@@ -329,7 +429,7 @@ describe('features/modeling', function () {
           formFieldIds = parent.components.map(({ id }) => id);
 
           // when
-          modeling.moveFormField(formField, parent, parent, sourceIndex, targetIndex);
+          modeling.moveFormField(formField, parent, { kind: 'row', index: targetIndex });
         }));
 
         it('<do>', inject(function (formFieldRegistry) {
@@ -396,7 +496,7 @@ describe('features/modeling', function () {
           formFieldIds = parent.components.map(({ id }) => id);
 
           // when
-          modeling.moveFormField(formField, parent, parent, sourceIndex, targetIndex, sourceRow, targetRow);
+          modeling.moveFormField(formField, parent, { kind: 'column', rowIndex: targetIndex, index: 0 });
         }));
 
         it('<do>', inject(function (formFieldRegistry) {
@@ -471,7 +571,7 @@ describe('features/modeling', function () {
           targetFormFieldIds = targetParent.components.map(({ id }) => id);
 
           // when
-          modeling.moveFormField(formField, sourceParent, targetParent, sourceIndex, targetIndex);
+          modeling.moveFormField(formField, targetParent, { kind: 'row', index: targetIndex });
         }));
 
         it('<do>', inject(function (formFieldRegistry) {
@@ -541,7 +641,7 @@ describe('features/modeling', function () {
           targetFormFieldIds = targetParent.components.map(({ id }) => id);
 
           // when
-          modeling.moveFormField(formField, sourceParent, targetParent, sourceIndex, targetIndex);
+          modeling.moveFormField(formField, targetParent, { kind: 'row', index: targetIndex });
         }));
 
         it('<do>', inject(function (formFieldRegistry) {
@@ -594,7 +694,202 @@ describe('features/modeling', function () {
     });
   });
 
+  describe('#moveFormFields', function () {
+    let formFieldsLength, sourceFormFieldIds, targetFormFieldIds;
+
+    beforeEach(inject(function (formFieldRegistry, modeling) {
+      // given
+      formFieldsLength = formFieldRegistry.getAll().length;
+
+      const sourceParent = formFieldRegistry.get('Form_1');
+      const targetParent = formFieldRegistry.get('Group_1');
+
+      sourceFormFieldIds = sourceParent.components.map(({ id }) => id);
+      targetFormFieldIds = targetParent.components.map(({ id }) => id);
+
+      const formFields = [formFieldRegistry.get('Text_1'), formFieldRegistry.get('Html_1')];
+
+      // when
+      modeling.moveFormFields(formFields, targetParent, { kind: 'row', index: 1 });
+    }));
+
+    function expectMoved(formFieldRegistry) {
+      expect(formFieldRegistry.getAll()).to.have.length(formFieldsLength);
+
+      expect(formFieldRegistry.get('Form_1').components.map(({ id }) => id)).to.eql(
+        sourceFormFieldIds.filter((id) => id !== 'Text_1' && id !== 'Html_1'),
+      );
+
+      expect(formFieldRegistry.get('Group_1').components.map(({ id }) => id)).to.eql([
+        targetFormFieldIds[0],
+        'Text_1',
+        'Html_1',
+        ...targetFormFieldIds.slice(1),
+      ]);
+    }
+
+    function expectInitial(formFieldRegistry) {
+      expect(formFieldRegistry.getAll()).to.have.length(formFieldsLength);
+
+      expect(formFieldRegistry.get('Form_1').components.map(({ id }) => id)).to.eql(sourceFormFieldIds);
+      expect(formFieldRegistry.get('Group_1').components.map(({ id }) => id)).to.eql(targetFormFieldIds);
+    }
+
+    it('<do>', inject(function (formFieldRegistry, formLayouter) {
+      // then
+      expectMoved(formFieldRegistry);
+
+      const text = formFieldRegistry.get('Text_1');
+      const html = formFieldRegistry.get('Html_1');
+
+      expect(text._parent).to.equal('Group_1');
+      expect(text.layout.row).to.exist;
+      expect(html.layout.row).to.equal(text.layout.row);
+
+      expect(formLayouter.getRows('Group_1')[1].components).to.eql(['Text_1', 'Html_1']);
+    }));
+
+    it('<undo>', inject(function (commandStack, formFieldRegistry) {
+      // when
+      commandStack.undo();
+
+      // then
+      expectInitial(formFieldRegistry);
+
+      expect(formFieldRegistry.get('Text_1')._parent).to.equal('Form_1');
+    }));
+
+    it('<redo>', inject(function (commandStack, formFieldRegistry) {
+      // when
+      commandStack.undo();
+      commandStack.redo();
+
+      // then
+      expectMoved(formFieldRegistry);
+    }));
+  });
+
+  describe('#moveFormFields - composition', function () {
+    it('should move each form field', inject(function (eventBus, formFieldRegistry, modeling) {
+      // given
+      const moved = [];
+
+      eventBus.on('commandStack.formField.move.postExecuted', ({ context }) => moved.push(context.formField.id));
+
+      const formFields = [formFieldRegistry.get('Text_1'), formFieldRegistry.get('Html_1')];
+
+      // when
+      modeling.moveFormFields(formFields, formFieldRegistry.get('Group_1'), { kind: 'row', index: 1 });
+
+      // then
+      expect(moved).to.eql(['Text_1', 'Html_1']);
+    }));
+
+    it('should undo in one step', inject(function (commandStack, formFieldRegistry, modeling) {
+      // given
+      const form = formFieldRegistry.getForm();
+
+      const formFieldIds = form.components.map(({ id }) => id);
+
+      const formFields = [formFieldRegistry.get('Text_1'), formFieldRegistry.get('Html_1')];
+
+      modeling.moveFormFields(formFields, form, { kind: 'row' });
+
+      // when
+      commandStack.undo();
+
+      // then
+      expect(form.components.map(({ id }) => id)).to.eql(formFieldIds);
+      expect(commandStack.canUndo()).to.be.false;
+    }));
+
+    it('should move within parent', inject(function (formFieldRegistry, formLayouter, modeling) {
+      // given
+      const form = formFieldRegistry.getForm();
+
+      const formFields = [formFieldRegistry.get('Text_1'), formFieldRegistry.get('Html_1')];
+
+      // when
+      modeling.moveFormFields(formFields, form, { kind: 'row' });
+
+      // then
+      const rows = formLayouter.getRows(form.id);
+
+      expect(rows[rows.length - 1].components).to.eql(['Text_1', 'Html_1']);
+      expect(form.components.slice(-2).map(({ id }) => id)).to.eql(['Text_1', 'Html_1']);
+    }));
+
+    it('should keep row on <redo>', inject(function (commandStack, formFieldRegistry, formLayouter, modeling) {
+      // given
+      const form = formFieldRegistry.getForm();
+
+      const text = formFieldRegistry.get('Text_1'),
+        html = formFieldRegistry.get('Html_1');
+
+      modeling.moveFormFields([text, html], form, { kind: 'row' });
+
+      commandStack.undo();
+
+      // when
+      commandStack.redo();
+
+      // then
+      const rows = formLayouter
+        .getRows(form.id)
+        .filter(({ components }) => components.includes('Text_1') || components.includes('Html_1'));
+
+      expect(rows).to.have.length(1);
+      expect(rows[0].components).to.eql(['Text_1', 'Html_1']);
+      expect(html.layout.row).to.equal(text.layout.row);
+    }));
+  });
+
+  describe('#resizeFormField', function () {
+    let textfield;
+
+    beforeEach(inject(function (formFieldRegistry, modeling) {
+      // given
+      textfield = formFieldRegistry.get('Textfield_1');
+
+      // when
+      modeling.resizeFormField(textfield, 6);
+    }));
+
+    it('<do>', function () {
+      // then
+      expect(textfield.layout.columns).to.eql(6);
+    });
+
+    it('<undo>', inject(function (commandStack) {
+      // when
+      commandStack.undo();
+
+      // then
+      expect((textfield.layout || {}).columns).not.to.exist;
+    }));
+
+    it('<redo>', inject(function (commandStack) {
+      // when
+      commandStack.undo();
+      commandStack.redo();
+
+      // then
+      expect(textfield.layout.columns).to.eql(6);
+    }));
+  });
+
   describe('#removeFormField', function () {
+    it('should throw on legacy signature', inject(function (modeling, formFieldRegistry) {
+      // given
+      const parent = formFieldRegistry.get('Form_1');
+      const formField = parent.components[0];
+
+      // then
+      expect(() => modeling.removeFormField(formField, parent, 0)).to.throw(
+        /modeling.removeFormField\(formField, sourceFormField, sourceIndex\) is no longer supported/,
+      );
+    }));
+
     describe('simple field', function () {
       const sourceIndex = 0;
 
@@ -611,7 +906,7 @@ describe('features/modeling', function () {
         formFieldIds = parent.components.map(({ id }) => id);
 
         // when
-        modeling.removeFormField(formField, parent, sourceIndex);
+        modeling.removeFormField(formField);
       }));
 
       it('<do>', inject(function (formFieldRegistry) {
@@ -667,7 +962,7 @@ describe('features/modeling', function () {
         formFieldIds = parent.components.map(({ id }) => id);
 
         // when
-        modeling.removeFormField(group, parent, sourceIndex);
+        modeling.removeFormField(group);
       }));
 
       it('<do>', inject(function (formFieldRegistry) {
@@ -883,4 +1178,41 @@ describe('features/modeling', function () {
       expect(pathRegistry.canClaimPath([formField.key])).to.be.true;
     }));
   });
+});
+
+describe('features/modeling - resize with neighbors', function () {
+  beforeEach(
+    bootstrapFormEditor(
+      {
+        type: 'default',
+        components: [
+          { id: 'Textfield_1', key: 'textfield1', type: 'textfield', layout: { row: 'Row_1', columns: 8 } },
+          { id: 'Textfield_2', key: 'textfield2', type: 'textfield', layout: { row: 'Row_1', columns: 8 } },
+        ],
+      },
+      {
+        modules: [ModelingModule],
+      },
+    ),
+  );
+
+  it('should shrink right neighbor in a single step', inject(function (formFieldRegistry, modeling, commandStack) {
+    // given
+    const left = formFieldRegistry.get('Textfield_1');
+    const right = formFieldRegistry.get('Textfield_2');
+
+    // when
+    modeling.resizeFormField(left, 10, { edge: 'right' });
+
+    // then
+    expect(left.layout.columns).to.eql(10);
+    expect(right.layout.columns).to.eql(6);
+
+    // when
+    commandStack.undo();
+
+    // then
+    expect(left.layout.columns).to.eql(8);
+    expect(right.layout.columns).to.eql(8);
+  }));
 });

@@ -69,6 +69,7 @@ IFrame.config = {
   keyed: false,
   name: 'iFrame',
   group: 'container',
+  search: ['embed'],
   create: (options = {}) => ({
     label: 'iFrame',
     security: {

@@ -14,9 +14,7 @@ describe('features/modeling - PathBehavior', function () {
 
   it('should unclaim path on form field remove', inject(function (formFieldRegistry, pathRegistry, modeling) {
     // given
-    const group = formFieldRegistry.get('Group_1'),
-      parent = formFieldRegistry.get('Form_1'),
-      sourceIndex = parent.components.indexOf(group);
+    const group = formFieldRegistry.get('Group_1');
 
     // then
     expect(pathRegistry.canClaimPath(['invoiceDetails'], { isClosed: true })).to.be.false;
@@ -24,7 +22,7 @@ describe('features/modeling - PathBehavior', function () {
     expect(pathRegistry.canClaimPath(['invoiceDetails', 'supplementaryInfo2'], { isClosed: true })).to.be.false;
 
     // but when
-    modeling.removeFormField(group, parent, sourceIndex);
+    modeling.removeFormField(group);
 
     // then
     expect(pathRegistry.canClaimPath(['invoiceDetails'], true)).to.be.true;

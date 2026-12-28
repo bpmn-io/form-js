@@ -108,4 +108,27 @@ describe('features/selection', function () {
 
     expect(selection.get()).not.to.exist;
   }));
+
+  it('should not select form', inject(function (selection, formFieldRegistry) {
+    // given
+    selection.set(formFieldRegistry.get('Text_1'));
+
+    // when
+    selection.set(formFieldRegistry.getForm());
+
+    // then
+    // nothing selected means the form is selected
+    expect(selection.get()).to.be.null;
+  }));
+
+  it('should clear on <form.clear>', inject(function (selection, eventBus, formFieldRegistry) {
+    // given
+    selection.set(formFieldRegistry.get('Text_1'));
+
+    // when
+    eventBus.fire('form.clear');
+
+    // then
+    expect(selection.get()).to.be.null;
+  }));
 });

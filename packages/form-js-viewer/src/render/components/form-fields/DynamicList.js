@@ -33,6 +33,7 @@ DynamicList.config = {
   repeatable: true,
   name: 'Dynamic list',
   group: 'container',
+  search: ['repeat'],
   create: (options = {}) => ({
     label: 'Dynamic list',
     components: [],

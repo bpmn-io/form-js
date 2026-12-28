@@ -40,7 +40,31 @@ export class PathRegistry {
     this._dataPaths = [];
   }
 
+  /**
+   * Check whether a path can be claimed.
+   *
+   * @param {Array<string>} path
+   * @param {Object} [options]
+   *
+   * @return {boolean}
+   */
   canClaimPath(path, options = {}) {
+    return !this.getClaimConflict(path, options);
+  }
+
+  /**
+   * Explain why a path cannot be claimed.
+   *
+   * A conflict is either of type `claimed`, if the path or one of its prefixes
+   * is bound already, or of type `repeater`, if the path crosses a repeater
+   * the claimer does not descend from.
+   *
+   * @param {Array<string>} path
+   * @param {Object} [options]
+   *
+   * @return { { type: 'claimed' | 'repeater', path: Array<string>, repeaterId?: string } | null } conflict, if any
+   */
+  getClaimConflict(path, options = {}) {
     const {
       isClosed = false,
       isRepeatable = false,
@@ -53,12 +77,14 @@ export class PathRegistry {
 
     // (1) if we reach a leaf node, we cannot claim it, if we reach an open node, we can
     // if we reach a repeatable node, we need to ensure that the claimer is (or will be) an ancestor of the repeater
-    for (const segment of path) {
+    for (const [index, segment] of path.entries()) {
       node = _getNextSegment(node, segment);
 
       if (!node) {
-        return true;
+        return null;
       }
+
+      const conflictPath = path.slice(0, index + 1);
 
       if (node.isRepeatable && !skipAncestryCheck) {
         if (!(claimerId || knownAncestorIds.length)) {
@@ -72,17 +98,17 @@ export class PathRegistry {
           (claimerId && getAncestryList(claimerId, this._formFieldRegistry).includes(node.repeaterId));
 
         if (!isValidRepeatClaim) {
-          return false;
+          return { type: 'repeater', path: conflictPath, repeaterId: node.repeaterId };
         }
       }
 
       if (node.children === null) {
-        return false;
+        return { type: 'claimed', path: conflictPath };
       }
     }
 
     // (2) if the path lands in the middle of the tree, we can only claim an open, non-repeatable path
-    return !(isClosed || isRepeatable);
+    return isClosed || isRepeatable ? { type: 'claimed', path } : null;
   }
 
   claimPath(path, options = {}) {

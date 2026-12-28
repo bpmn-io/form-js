@@ -123,6 +123,7 @@ FilePicker.config = {
   keyed: true,
   label: 'File picker',
   group: 'basic-input',
+  search: ['upload', 'attachment'],
   emptyValue: null,
   create: (options = {}) => ({ ...options }),
 };

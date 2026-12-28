@@ -57,6 +57,7 @@ Select.config = {
   keyed: true,
   name: 'Select',
   group: 'selection',
+  search: ['dropdown'],
   emptyValue: null,
   sanitizeValue: sanitizeSingleSelectValue,
   create: (options = {}) => ({

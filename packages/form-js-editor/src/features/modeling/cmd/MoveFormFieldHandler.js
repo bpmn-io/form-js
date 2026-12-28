@@ -1,6 +1,6 @@
 import { get } from 'min-dash';
 
-import { arrayAdd, arrayMove, arrayRemove, updatePath, updateRow } from './Util';
+import { arrayAdd, arrayMove, arrayRemove, updatePath, updateRow, getTargetPosition } from './Util';
 
 export class MoveFormFieldHandler {
   /**
@@ -15,6 +15,24 @@ export class MoveFormFieldHandler {
     this._formFieldRegistry = formFieldRegistry;
     this._pathRegistry = pathRegistry;
     this._formLayouter = formLayouter;
+  }
+
+  preExecute(context) {
+    const { formField, target: targetFormField, position: targetPosition } = context;
+
+    const position = getTargetPosition(targetPosition, targetFormField, this._formLayouter.getRows(targetFormField.id));
+
+    const sourceFormField = this._formFieldRegistry.get(formField._parent);
+
+    Object.assign(context, position, {
+      targetFormField,
+      sourceFormField,
+      sourceIndex: sourceFormField.components.findIndex((component) => component.id === formField.id),
+      sourceRow: this._formLayouter.getRowForField(formField),
+
+      // keep the new row on redo
+      newRowId: position.targetRow ? null : this._formLayouter.nextRowId(),
+    });
   }
 
   execute(context) {
@@ -38,7 +56,7 @@ export class MoveFormFieldHandler {
   }
 
   moveFormField(context, revert) {
-    let { sourceFormField, targetFormField, sourceIndex, targetIndex, targetRow } = context;
+    let { sourceFormField, targetFormField, sourceIndex, targetIndex, targetRow, newRowId } = context;
 
     let { schema } = this._formEditor._getState();
 
@@ -58,7 +76,7 @@ export class MoveFormFieldHandler {
       const formField = get(schema, [...sourcePath, sourceIndex]);
 
       // (1) Add to row or create new one
-      updateRow(formField, targetRow ? targetRow.id : this._formLayouter.nextRowId());
+      updateRow(formField, targetRow ? targetRow.id : newRowId);
 
       // (2) Move form field
       arrayMove(get(schema, sourcePath), sourceIndex, targetIndex);
@@ -84,7 +102,7 @@ export class MoveFormFieldHandler {
       const targetPath = [...targetFormField._path, 'components'];
 
       // (4) Add to row or create new one
-      updateRow(formField, targetRow ? targetRow.id : this._formLayouter.nextRowId());
+      updateRow(formField, targetRow ? targetRow.id : newRowId);
 
       // (5) Add form field
       arrayAdd(get(schema, targetPath), targetIndex, formField);

@@ -89,6 +89,52 @@ describe('PathRegistry', function () {
     });
   });
 
+  describe('#getClaimConflict', function () {
+    it('should return null when available', function () {
+      // when
+      const conflict = localPathRegistry.getClaimConflict(['foo', 'bar'], { isClosed: true });
+
+      // then
+      expect(conflict).to.be.null;
+    });
+
+    it('should report claimed prefix', function () {
+      // given
+      localPathRegistry.claimPath(['foo'], { isClosed: true });
+
+      // when
+      const conflict = localPathRegistry.getClaimConflict(['foo', 'bar'], { isClosed: true });
+
+      // then
+      expect(conflict).to.eql({ type: 'claimed', path: ['foo'] });
+    });
+
+    it('should report claimed path (closed over open)', function () {
+      // given
+      localPathRegistry.claimPath(['foo', 'bar']);
+
+      // when
+      const conflict = localPathRegistry.getClaimConflict(['foo', 'bar'], { isClosed: true });
+
+      // then
+      expect(conflict).to.eql({ type: 'claimed', path: ['foo', 'bar'] });
+    });
+
+    it('should report repeater crossing', function () {
+      // given
+      localPathRegistry.claimPath(['list'], { isRepeatable: true, claimerId: 'List_1' });
+
+      // when
+      const conflict = localPathRegistry.getClaimConflict(['list', 'bar'], {
+        isClosed: true,
+        knownAncestorIds: ['Form_1'],
+      });
+
+      // then
+      expect(conflict).to.eql({ type: 'repeater', path: ['list'], repeaterId: 'List_1' });
+    });
+  });
+
   describe('#claimPath', function () {
     it('should NOT throw error when two same open paths are claimed', function () {
       // given
