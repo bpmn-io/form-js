@@ -144,6 +144,52 @@
   display: none;
 }
 
+.fjs-container .fjs-paging-progress {
+  color: var(--color-text-light);
+}
+
+.fjs-container .fjs-paging-steps ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fjs-container .fjs-paging-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 0;
+  border: none;
+  border-block-end: 2px solid transparent;
+  background: none;
+  color: var(--color-text-light);
+  font: inherit;
+  cursor: pointer;
+}
+
+.fjs-container .fjs-paging-step[aria-current='step'] {
+  color: var(--color-text);
+  border-block-end-color: var(--color-accent);
+  font-weight: bold;
+}
+
+.fjs-container .fjs-paging-step:disabled {
+  cursor: default;
+}
+
+.fjs-container .fjs-paging-step-number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.5em;
+  min-height: 1.5em;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+}
+
 .fjs-container img {
   max-width: 100%;
 }

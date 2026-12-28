@@ -5,6 +5,7 @@ import 'preact/debug';
 import { forEach } from 'min-dash';
 
 import { act, waitFor } from '@testing-library/preact/pure';
+import userEvent from '@testing-library/user-event';
 
 import { domify, query as domQuery, queryAll as domQueryAll } from 'min-dom';
 
@@ -150,6 +151,43 @@ describe('playground', function () {
         .components.map(({ label }) => label),
     ).to.eql(['Person', 'Guardian', 'Summary']);
     expect(playground.getForm().get('paging').getCurrentPage().id).to.eql('Page_person');
+  });
+
+  it('should switch the page header in the preview', async function () {
+    // given
+    await act(() => {
+      playground = new Playground({
+        container,
+        schema: pagingSchema,
+        data: { name: 'Alice', age: 5 },
+      });
+    });
+
+    const pageHeader = domQuery('[aria-label="Page header"]', container);
+
+    // then
+    expect(pageHeader.options).to.have.length(3);
+    expect(domQuery('.fjs-paging-header', container)).not.to.exist;
+
+    const name = domQuery('[aria-label="Form Preview"] input[id$="Field_name"]', container);
+
+    await userEvent.clear(name);
+    await userEvent.type(name, 'Alex');
+
+    // when
+    await userEvent.selectOptions(pageHeader, 'progress');
+
+    // then
+    await waitFor(() => {
+      expect(domQuery('.fjs-paging-progress', container).textContent).to.eql('Page 1 of 3 · Person');
+    });
+    expect(playground.getForm()._getState().data.name).to.eql('Alex');
+
+    // when
+    await userEvent.selectOptions(pageHeader, 'steps');
+
+    // then
+    await waitFor(() => expect(domQuery('nav[aria-label="Pages"]', container)).to.exist);
   });
 
   (singleStartRows ? it.only : it)('should render', async function () {
