@@ -236,4 +236,24 @@ describe('util/getSchemaVariables', function () {
 
     expect(variables).to.eql(['my_documents', 'case_id']);
   });
+
+  it('should include variables in template paths with Object.prototype member names', function () {
+    // given
+    const schema = {
+      type: 'default',
+      components: [
+        {
+          type: 'text',
+          id: 'Text_1',
+          text: '{{ order.constructor }} {{ amount.valueOf }} {{ customer.__proto__ }}',
+        },
+      ],
+    };
+
+    // when
+    const variables = getSchemaVariables(schema);
+
+    // then
+    expect(variables).to.eql(['order', 'amount', 'customer']);
+  });
 });
