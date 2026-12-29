@@ -123,4 +123,113 @@ suite('translate', function () {
     expect(entry.querySelector('.fjs-palette-field-text').textContent).to.eql('Textfeld');
     expect(entry.getAttribute('title')).to.eql('Textfeld einfügen');
   });
+
+  describe('field defaults', function () {
+    const translate = createTranslate({
+      Checkbox: 'Kontrollkästchen',
+      Date: 'Datum',
+      'File picker': 'Dateiauswahl',
+      Select: 'Auswahl',
+      'Text field': 'Textfeld',
+      Value: 'Wert',
+    });
+
+    const bootstrapTranslated = (options = {}) =>
+      bootstrapFormEditor({
+        container,
+        schema: { type: 'default' },
+        additionalModules: [{ translate: ['value', translate] }],
+        ...options,
+      });
+
+    const addFormField = (attrs) => {
+      const modeling = formEditor.get('modeling');
+      const { schema: root } = formEditor._getState();
+
+      let field;
+
+      act(() => {
+        field = modeling.addFormField(attrs, root, 0);
+      });
+
+      return field;
+    };
+
+    [
+      ['textfield', 'label', 'Textfeld'],
+      ['checkbox', 'label', 'Kontrollkästchen'],
+      ['filepicker', 'label', 'Dateiauswahl'],
+      ['datetime', 'dateLabel', 'Datum'],
+    ].forEach(([type, property, expected]) => {
+      it(`should translate default ${property} of new ${type}`, async function () {
+        // given
+        await bootstrapTranslated();
+
+        // when
+        const field = addFormField({ type });
+
+        // then
+        expect(field[property]).to.eql(expected);
+      });
+    });
+
+    it('should keep English defaults without custom translation', async function () {
+      // given
+      await bootstrapFormEditor({ container, schema: { type: 'default' } });
+
+      // when
+      const field = addFormField({ type: 'select' });
+
+      // then
+      expect(field.label).to.eql('Select');
+      expect(field.values).to.eql([{ label: 'Value', value: 'value' }]);
+    });
+
+    ['select', 'radio', 'checklist', 'taglist'].forEach((type) => {
+      it(`should translate default option label of new ${type}`, async function () {
+        // given
+        await bootstrapTranslated();
+
+        // when
+        const field = addFormField({ type });
+
+        // then
+        expect(field.values).to.eql([{ label: 'Wert', value: 'value' }]);
+      });
+    });
+
+    it('should not translate provided labels', async function () {
+      // given
+      await bootstrapTranslated();
+
+      const values = [{ label: 'Value', value: 'value' }];
+
+      // when
+      const field = addFormField({ type: 'select', label: 'Select', values });
+
+      // then
+      expect(field.label).to.eql('Select');
+      expect(field.values).to.eql(values);
+    });
+
+    it('should not translate on import', async function () {
+      // when
+      await bootstrapTranslated({
+        schema: {
+          type: 'default',
+          components: [
+            { type: 'textfield', id: 'withLabel', key: 'withLabel', label: 'Text field' },
+            { type: 'select', id: 'withoutLabel', key: 'withoutLabel' },
+          ],
+        },
+      });
+
+      // then
+      const formFieldRegistry = formEditor.get('formFieldRegistry');
+
+      expect(formFieldRegistry.get('withLabel').label).to.eql('Text field');
+      expect(formFieldRegistry.get('withoutLabel').label).to.eql('Select');
+      expect(formFieldRegistry.get('withoutLabel').values).to.eql([{ label: 'Value', value: 'value' }]);
+    });
+  });
 });

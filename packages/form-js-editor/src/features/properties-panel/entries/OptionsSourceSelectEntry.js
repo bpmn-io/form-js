@@ -37,7 +37,7 @@ function ValuesSourceSelect(props) {
 
     const newProperties = {};
 
-    newProperties[OPTIONS_SOURCES_PATHS[value]] = OPTIONS_SOURCES_DEFAULTS[value];
+    newProperties[OPTIONS_SOURCES_PATHS[value]] = getOptionsSourceDefault(value, translate);
 
     newField = editField(field, newProperties);
     return newField;
@@ -62,6 +62,16 @@ function ValuesSourceSelect(props) {
 }
 
 // helpers //////////
+
+function getOptionsSourceDefault(source, translate) {
+  const defaultValue = OPTIONS_SOURCES_DEFAULTS[source];
+
+  if (Array.isArray(defaultValue)) {
+    return defaultValue.map((option) => ({ ...option, label: translate(option.label) }));
+  }
+
+  return defaultValue;
+}
 
 function getAutoFocusEntryId(field) {
   const valuesSource = getOptionsSource(field);

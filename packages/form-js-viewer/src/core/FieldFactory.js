@@ -1,3 +1,5 @@
+import { isArray, isString } from 'min-dash';
+
 import { getAncestryList } from '../util';
 
 /**
@@ -81,6 +83,10 @@ export class FieldFactory {
       isNewField,
     );
 
+    if (isNewField) {
+      this._translateDefaults(field, attrs);
+    }
+
     this._ensureId(field);
 
     if (config.keyed) {
@@ -105,6 +111,26 @@ export class FieldFactory {
     }
 
     return field;
+  }
+
+  /**
+   * Translate the default labels of a new field, leaving provided attributes untouched.
+   *
+   * @param {any} field
+   * @param {any} attrs
+   */
+  _translateDefaults(field, attrs) {
+    ['label', 'dateLabel'].forEach((property) => {
+      if (!(property in attrs) && isString(field[property])) {
+        field[property] = this._translate(field[property]);
+      }
+    });
+
+    if (!('values' in attrs) && isArray(field.values)) {
+      field.values = field.values.map((option) =>
+        isString(option?.label) ? { ...option, label: this._translate(option.label) } : option,
+      );
+    }
   }
 
   _ensureId(field) {
