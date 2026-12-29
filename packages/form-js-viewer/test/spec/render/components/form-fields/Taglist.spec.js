@@ -186,6 +186,67 @@ describe('Taglist', function () {
     expect(getTagValues(result.container)).to.eql(['Value 1', 'Value 5']);
   });
 
+  describe('expression options loading', function () {
+    const loading = { expressionLanguage: { isExpression: () => true, evaluate: () => undefined } };
+    const resolved = (opts) => ({ expressionLanguage: { isExpression: () => true, evaluate: () => opts } });
+
+    it('should keep initial values while expression options are loading', function () {
+      // given
+      const onChangeSpy = spy();
+
+      // when
+      createTaglist({
+        value: ['value1', 'value3'],
+        onChange: onChangeSpy,
+        field: expressionField,
+        initialData: expressionFieldInitialData,
+        services: loading,
+      });
+
+      // then
+      expect(onChangeSpy).not.to.have.been.called;
+    });
+
+    it('should remove only invalid initial values once expression options resolve', function () {
+      // given
+      const onChangeSpy = spy();
+      const props = {
+        value: ['value1', 'value3'],
+        onChange: onChangeSpy,
+        field: expressionField,
+        initialData: expressionFieldInitialData,
+      };
+      const result = createTaglist({ ...props, services: loading });
+
+      // when
+      createTaglist({ ...props, services: resolved(expressionFieldInitialData.list1) }, result.rerender);
+
+      // then
+      expect(onChangeSpy).to.have.been.calledWithMatch({ value: ['value1'] });
+    });
+
+    it('should clear initial values once expression options resolve to empty', function () {
+      // given
+      const onChangeSpy = spy();
+      const props = {
+        value: ['value1', 'value3'],
+        onChange: onChangeSpy,
+        field: expressionField,
+        initialData: expressionFieldInitialData,
+      };
+      const result = createTaglist({ ...props, services: loading });
+
+      // assume
+      expect(onChangeSpy).not.to.have.been.called;
+
+      // when
+      createTaglist({ ...props, services: resolved([]) }, result.rerender);
+
+      // then
+      expect(onChangeSpy).to.have.been.calledWithMatch({ value: [] });
+    });
+  });
+
   it('should render dropdown when filter focused', async function () {
     // when
     const { container } = createTaglist({

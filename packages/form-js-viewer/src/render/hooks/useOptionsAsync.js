@@ -30,32 +30,37 @@ export function useOptionsAsync(field) {
 
   const initialData = useService('form')._getState().initialData;
   const expressionEvaluation = useExpressionEvaluation(optionsExpression);
-  const evaluatedOptions = useDeepCompareMemoize(expressionEvaluation || []);
+  const evaluatedOptions = useDeepCompareMemoize(expressionEvaluation);
 
   const optionsGetter = useMemo(() => {
     let options = [];
 
-    // dynamic options
     if (optionsKey !== undefined) {
       const keyedOptions = (initialData || {})[optionsKey];
+
       if (keyedOptions && Array.isArray(keyedOptions)) {
         options = keyedOptions;
       }
-
-      // static options
     } else if (staticOptions !== undefined) {
       options = Array.isArray(staticOptions) ? staticOptions : [];
+    } else if (optionsExpression) {
+      if (evaluatedOptions === undefined) {
+        return {
+          options: [],
+          error: undefined,
+          loadState: LOAD_STATES.LOADING,
+        };
+      }
 
-      // expression
-    } else if (optionsExpression && evaluatedOptions && Array.isArray(evaluatedOptions)) {
-      options = evaluatedOptions;
-
-      // error case
+      if (Array.isArray(evaluatedOptions)) {
+        options = evaluatedOptions;
+      } else {
+        return buildErrorState('Options expression did not return an array');
+      }
     } else {
       return buildErrorState('No options source defined in the form definition');
     }
 
-    // normalize data to support primitives and partially defined objects
     return buildLoadedState(normalizeOptionsData(options));
   }, [optionsKey, staticOptions, initialData, optionsExpression, evaluatedOptions]);
 
