@@ -2,7 +2,7 @@ import flatpickr from 'flatpickr';
 import CalendarIcon from '../icons/Calendar.svg';
 
 import { createEnterKeydownEvent, focusRelevantFlatpickerDay } from '../../util/dateTimeUtil';
-import { getLocaleReadableDateFormat, getLocaleDateFlatpickrConfig } from '../../util/localisationUtil';
+import { getLocaleReadableDateFormat, getLocaleDateFlatpickrConfig, parseLocaleDate } from '../../util/localisationUtil';
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import { useDeepCompareMemoize } from '../../../hooks';
 
@@ -57,6 +57,7 @@ export function Datepicker(props) {
     let config = {
       allowInput: true,
       dateFormat: getLocaleDateFlatpickrConfig(),
+      parseDate: (value) => parseLocaleDate(value),
       static: true,
       clickOpens: false,
 

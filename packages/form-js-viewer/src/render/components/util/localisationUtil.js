@@ -71,3 +71,30 @@ function flatpickerizeDateFormat(dateFormat) {
 
   return dateFormat;
 }
+
+export function parseLocaleDate(value, locale) {
+  const order = getLocaleDateFormat(locale).match(/d+|M+|y+/g).map((token) => token[0]);
+  const text = value.trim();
+
+  let parts;
+
+  if (/^\d{8}$/.test(text)) {
+    let index = 0;
+    parts = order.map((type) => text.slice(index, (index += type === 'y' ? 4 : 2)));
+  } else {
+    parts = text.split(/\D+/).filter(Boolean);
+  }
+
+  if (parts.length !== 3) return;
+
+  const { y, M, d } = Object.fromEntries(order.map((type, i) => [type, parts[i]]));
+
+  if (y.length !== 4 || M.length > 2 || d.length > 2) return;
+
+  const date = new Date(Number(y), Number(M) - 1, Number(d));
+
+  // reject overflow, e.g. day 52 rolling over into the next month
+  if (date.getMonth() !== Number(M) - 1 || date.getDate() !== Number(d)) return;
+
+  return date;
+}
