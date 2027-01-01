@@ -3,6 +3,7 @@ import {
   getLocaleDateFormat,
   getLocaleReadableDateFormat,
   getLocaleDateFlatpickrConfig,
+  parseLocaleDate
 } from '../../../../../src/render/components/util/localisationUtil.js';
 
 import { pinLocaleForTests } from '../../../../TestHelper';
@@ -51,6 +52,18 @@ describe('localisationUtil', function () {
       // then
       expect(dateFormat).to.equal('d.M.yyyy');
     });
+  });
+
+  describe('parseLocaleDate', function () {
+
+    it('should parse digits without separators', function () {
+      expect(parseLocaleDate('02152005', 'en-US').getTime()).to.equal(new Date(2005, 1, 15).getTime());
+    });
+
+    it('should reject an impossible date', function () {
+      expect(parseLocaleDate('31091987', 'en-US')).not.to.exist;
+    });
+
   });
 
   describe('#getLocaleDateFlatpickrConfig', function () {
